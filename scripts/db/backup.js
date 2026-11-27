@@ -45,6 +45,8 @@ const TABLES = [
   'public.keepalive',
   'public.admin_notification_queue',
   'public.prediction_jokes',
+  'public.prediction_banners',
+  'public.prediction_reminders',
   'public.job_runs',
   'public.watchdog_incidents',
   'cron.job',

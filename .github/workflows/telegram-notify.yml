@@ -54,6 +54,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Баннеры-напоминания в день дедлайна (scripts/telegram/reminder-banner.js).
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           cat > .env <<EOF
           SUPABASE_DB_URL=$SUPABASE_DB_URL
@@ -61,6 +64,8 @@ jobs:
           TELEGRAM_CHAT_ID=$TELEGRAM_CHAT_ID
           TELEGRAM_ADMIN_CHAT_ID=$TELEGRAM_ADMIN_CHAT_ID
           GEMINI_API_KEY=$GEMINI_API_KEY
+          CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID
+          CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN
           EOF
       - name: npm install
         run: |

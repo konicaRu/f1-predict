@@ -1,4 +1,4 @@
-const { q, close, recordRun, sendTelegram, sendTelegramDossier, readEnv } = require('./lib');
+const { q, close, recordRun, sendTelegram, sendTelegramPhotoBase64, sendTelegramDossier, readEnv } = require('./lib');
 const { loadDossier } = require('./dossier');
 const { buildDossierMessage } = require('./dossier-message');
 
@@ -248,8 +248,79 @@ async function missingNames(raceId) {
   return notVotedNames(userRows, predRows.map((p) => p.user_id));
 }
 
+// Кто ещё не поставил прогноз — для баннеров-напоминаний нужны id, не только имена.
+// GridBot — не человек: его прогноз ставит aiplayer прямо перед этим режимом, напоминать ему незачем.
+async function missingUsers(raceId) {
+  const { rows } = await q(
+    `select u.id, u.display_name from users u
+      where u.display_name <> 'GridBot'
+        and not exists (select 1 from predictions p where p.race_id = $1 and p.user_id = u.id)
+      order by u.display_name`,
+    [raceId],
+  );
+  return rows;
+}
+
+// Журнал prediction_reminders (0032): заявка до генерации — один баннер на человека и гонку,
+// хотя в день дедлайна два крон-слота. true — заявка наша, можно рисовать.
+async function claimReminder(userId, raceId) {
+  const { rows } = await q(
+    'insert into prediction_reminders (user_id, race_id) values ($1, $2) on conflict do nothing returning user_id',
+    [userId, raceId],
+  );
+  return rows.length > 0;
+}
+
+async function releaseReminder(userId, raceId) {
+  await q('delete from prediction_reminders where user_id = $1 and race_id = $2', [userId, raceId]);
+}
+
+async function renderReminders(race, users) {
+  const { chromium } = require('playwright');
+  const { renderReminderBanner } = require('./reminder-banner');
+  const browser = await chromium.launch({ headless: true, timeout: 15000 });
+  return {
+    render: (user) => renderReminderBanner(browser, { raceName: race.name, displayName: user.display_name }),
+    close: () => browser.close(),
+  };
+}
+
+function reminderCaption(race, user) {
+  return `⏳ <b>${escapeHtml(user.display_name)}</b>, ждём твой прогноз на ${escapeHtml(race.name)} — ` +
+    `приём до ${toMskTime(race.deadline_utc)} МСК`;
+}
+
+// Баннер-напоминание каждому, кто ещё не поставил прогноз. Best-effort: сбой одного баннера
+// (квота Cloudflare, сеть) уходит в warnings и не мешает остальным и основному напоминанию.
+async function sendReminderBanners(race, { getMissingUsers = missingUsers, claim = claimReminder,
+  release = releaseReminder, openRenderer = renderReminders, sendPhoto = sendTelegramPhotoBase64,
+  ensureOpen = () => {}, warnings = [] } = {}) {
+  const users = await getMissingUsers(race.id);
+  if (users.length === 0) return;
+  let renderer = null;
+  try {
+    for (const user of users) {
+      if (!(await claim(user.id, race.id))) continue; // уже напоминали этим баннером
+      try {
+        renderer ??= await openRenderer(race, users);
+        const banner = await renderer.render(user);
+        if (banner.fallback) warnings.push(`напоминание ${user.display_name}: пустого картуша не нашлось, наложена запасная панель`);
+        ensureOpen();
+        await sendPhoto(banner.jpeg.toString('base64'), reminderCaption(race, user), readEnv('TELEGRAM_CHAT_ID'), predictButton(race.id));
+        console.log(`deadline: баннер-напоминание ${user.display_name} отправлен`);
+      } catch (e) {
+        await release(user.id, race.id).catch(() => {});
+        console.warn(`deadline: баннер-напоминание ${user.display_name} не отправлен: ${e.message}`);
+        warnings.push(`напоминание ${user.display_name}: ${e.message}`);
+      }
+    }
+  } finally {
+    if (renderer) await renderer.close().catch(() => {});
+  }
+}
+
 async function deadline({ getRaces = thisWeekOpenRaces, getDossier = loadDossier, send = sendTelegramDossier,
-  getMissing = missingNames, now = new Date(), clock = () => new Date(), warnings = [] } = {}) {
+  getMissing = missingNames, reminders = sendReminderBanners, now = new Date(), clock = () => new Date(), warnings = [] } = {}) {
   const races = (await getRaces()).filter((r) => new Date(r.deadline_utc) > now);
   if (races.length === 0) {
     console.log('deadline: нет открытой гонки с дедлайном впереди, ничего не шлём');
@@ -264,6 +335,14 @@ async function deadline({ getRaces = thisWeekOpenRaces, getDossier = loadDossier
     const ensureOpen = () => { if (new Date(r.deadline_utc) <= clock()) throw new Error(`Голосование закрыто, не отправляем: ${r.name}`); };
     await send(buildDossierMessage(r, dossier, { mode: 'deadline', missing, format }), predictButton(r.id), warning => warnings.push(warning), { beforeSend: ensureOpen });
     console.log(`deadline: отправлено для ${r.name}`);
+    if (missing && missing.length > 0) {
+      try {
+        await reminders(r, { ensureOpen, warnings });
+      } catch (e) {
+        console.warn(`deadline: баннеры-напоминания сорвались целиком: ${e.message}`);
+        warnings.push(`баннеры-напоминания: ${e.message}`);
+      }
+    }
   }
 }
 
@@ -435,13 +514,23 @@ async function remind() {
 
 async function adminflush() {
   const adminChatId = readEnv('TELEGRAM_ADMIN_CHAT_ID');
-  const { rows } = await q('select id, text from admin_notification_queue order by created_at');
+  const { rows } = await q('select id, text, photo_b64 from admin_notification_queue order by created_at');
   if (rows.length === 0) {
     console.log('adminflush: очередь пуста');
     return;
   }
   for (const row of rows) {
-    await sendTelegram(row.text, adminChatId);
+    if (row.photo_b64) {
+      // Баннер к прогнозу (0031). Не прошло фото — досылаем хотя бы текст: уведомление важнее картинки.
+      try {
+        await sendTelegramPhotoBase64(row.photo_b64, row.text, adminChatId);
+      } catch (e) {
+        console.warn(`adminflush: баннер не отправился (${e.message}), шлю текстом`);
+        await sendTelegram(row.text, adminChatId);
+      }
+    } else {
+      await sendTelegram(row.text, adminChatId);
+    }
     await q('delete from admin_notification_queue where id = $1', [row.id]);
   }
   console.log(`adminflush: отправлено и удалено ${rows.length}`);
@@ -565,4 +654,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { raceweek, deadline, mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };
+module.exports = { raceweek, deadline, sendReminderBanners, reminderCaption, mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };

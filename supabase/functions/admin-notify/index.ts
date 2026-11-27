@@ -2,139 +2,82 @@
 import { withSupabase } from 'npm:@supabase/server';
 import { buildMessage, isQuietHours } from './format.ts';
 import type { ResolvedEvent } from './format.ts';
-import { buildJokePrompt, generateJoke, isDuplicate } from './joke.ts';
-import type { RaceHistory } from './joke.ts';
+import { generateScene, makeThanksImage } from './banner.ts';
 
 const ADMIN_CHAT_ID = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID');
 
-// Сколько прошлых шуток про участника показать модели как «так уже шутили». Больше пяти смысла
-// нет: промпт пухнет, а закономерностей в истории всё равно конечное число.
-const PAST_JOKES_LIMIT = 5;
-
-// Возвращает шутку про участника; null — только когда шутить не положено (прогноза нет в БД,
-// событие выдумано). Любой настоящий сбой бросает исключение: вызывающий код гасит его, чтобы
-// не потерять само уведомление, но записывает в пульс — сторож сообщит админу (раньше такие
-// сбои уходили только в лог Edge Function, и пропавшую шутку Iceman 2026-10-08 нечем было объяснить).
-// warnings — некритичные проблемы, после которых шутка всё равно получилась.
-async function makeJoke(
+// Возвращает JPEG баннера «Спасибо за прогноз»; null — когда рисовать не положено (прогноза нет
+// в БД, событие выдумано, баннер на эту пару уже заказывали). Любой настоящий сбой бросает
+// исключение: вызывающий код гасит его, чтобы не потерять само уведомление, но пишет в пульс —
+// сторож сообщит админу.
+async function makeBanner(
   supabaseAdmin: any,
   userId: string,
   raceId: number,
-  displayName: string,
   raceName: string,
-  season: unknown,
   warnings: string[],
-): Promise<string | null> {
-  const apiKey = Deno.env.get('GEMINI_API_KEY');
-  if (!apiKey) throw new Error('GEMINI_API_KEY не настроен в секретах Supabase');
-  if (typeof season !== 'number') throw new Error('сезон гонки неизвестен (гонка не найдена в БД)');
+): Promise<Uint8Array | null> {
+  const accountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID');
+  const token = Deno.env.get('CLOUDFLARE_API_TOKEN');
+  if (!accountId || !token) throw new Error('CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN не настроены в секретах Supabase');
 
   // Антизлоупотребление. Эндпоинт намеренно открыт под публичным anon-ключом (см. комментарий
-  // у fetch ниже), поэтому событие может быть и выдуманным. Пока худшим случаем был спам в личку,
-  // это было приемлемо; с Gemini худшим случаем становится ещё и выжигание квоты платного API.
-  // Нет реального прогноза в БД — нет и обращения к модели.
-  const { data: pred } = await supabaseAdmin
+  // у export default), поэтому событие может быть выдуманным. Нет реального прогноза в БД —
+  // нет и обращения к модели.
+  const { data: pred, error: predError } = await supabaseAdmin
     .from('predictions')
     .select('race_id')
     .eq('user_id', userId)
     .eq('race_id', raceId)
     .maybeSingle();
+  if (predError) throw new Error(`проверка прогноза: ${predError.message}`);
   if (!pred) {
-    console.warn(`admin-notify: прогноза (user=${userId}, race=${raceId}) нет в БД, шутка пропущена`);
+    console.warn(`admin-notify: прогноза (user=${userId}, race=${raceId}) нет в БД, баннер пропущен`);
     return null;
   }
 
-  const [races, preds, results, scoreRows, drivers] = await Promise.all([
-    supabaseAdmin.from('races').select('id, round, name').eq('season', season).eq('scored', true).order('round'),
-    supabaseAdmin.from('predictions').select('race_id, positions').eq('user_id', userId),
-    supabaseAdmin.from('results').select('race_id, positions'),
-    supabaseAdmin.from('scores').select('race_id, points, exact_hits').eq('user_id', userId),
-    supabaseAdmin.from('drivers').select('id, code, name'),
-  ]);
-
-  // Без этой проверки сбой любого из запросов даёт data = null -> пустая история -> ветерану
-  // молча уезжает промпт новичка. Молчаливая подмена хуже отсутствия шутки: лучше отступить.
-  const failed = [
-    ['races', races], ['predictions', preds], ['results', results],
-    ['scores', scoreRows], ['drivers', drivers],
-  ].filter(([, r]: any) => r.error);
-  if (failed.length > 0) {
-    throw new Error(
-      `история для шутки не собралась: ${failed.map(([name, r]: any) => `${name}: ${r.error.message}`).join('; ')}`,
-    );
+  // Заявка до генерации: первичный ключ (user_id, race_id) пускает только один заказ на пару.
+  // Триггер на predictions срабатывает только на INSERT, так что второй вызов с той же парой —
+  // это повтор извне, и жечь на него бесплатную квоту Workers AI незачем. Промпт допишем после.
+  const { error: claimError } = await supabaseAdmin
+    .from('prediction_banners')
+    .insert({ user_id: userId, race_id: raceId, prompt: '' });
+  if (claimError) {
+    if (claimError.code === '23505') {
+      console.warn(`admin-notify: баннер (user=${userId}, race=${raceId}) уже заказывали, повтор пропущен`);
+      return null;
+    }
+    throw new Error(`prediction_banners: ${claimError.message}`);
   }
 
-  const codeOf = new Map((drivers.data ?? []).map((d: any) => [d.id, d.code]));
-  const driverNames = (drivers.data ?? []).map((d: any) => ({ code: d.code, name: d.name }));
-  const label = (ids: unknown) =>
-    Array.isArray(ids) ? ids.map((id) => codeOf.get(id) ?? String(id)).join('-') : '';
-  const predBy = new Map((preds.data ?? []).map((p: any) => [p.race_id, p.positions]));
-  const resultBy = new Map((results.data ?? []).map((r: any) => [r.race_id, r.positions]));
-  const scoreBy = new Map<number, { points: number; exact_hits: number }>(
-    (scoreRows.data ?? []).map((s: any) => [s.race_id, { points: s.points, exact_hits: s.exact_hits }]),
-  );
-
-  // Только зачётные гонки, по которым уже есть и прогноз, и результат, и посчитанные очки.
-  // Текущую гонку исключаем явно — её содержимое в промпт попадать не должно в принципе.
-  const history: RaceHistory[] = [];
-  for (const r of races.data ?? []) {
-    if (r.id === raceId) continue;
-    const predicted = predBy.get(r.id);
-    const actual = resultBy.get(r.id);
-    const score = scoreBy.get(r.id);
-    if (!predicted || !actual || !score) continue;
-    history.push({
-      round: r.round,
-      race_name: r.name,
-      predicted: label(predicted),
-      actual: label(actual),
-      points: score.points,
-      exact_hits: score.exact_hits,
-    });
+  try {
+    const banner = await makeThanksImage(raceName, (prompt) => generateScene(prompt, accountId, token));
+    if (banner.fallback) warnings.push(`баннер для ${raceName}: пустого картуша нет ни на одной из ${banner.scenes} сцен, наложена запасная панель`);
+    await supabaseAdmin.from('prediction_banners')
+      .update({ prompt: banner.prompt }).eq('user_id', userId).eq('race_id', raceId);
+    return banner.jpeg;
+  } catch (e) {
+    // Снимаем заявку: иначе после разового сбоя эту пару уже никогда не перерисовать вручную.
+    await supabaseAdmin.from('prediction_banners').delete().eq('user_id', userId).eq('race_id', raceId);
+    throw e;
   }
+}
 
-  const stats = {
-    played: history.length,
-    total: (races.data ?? []).length,
-    avg: history.length === 0
-      ? 0
-      : Math.round(history.reduce((sum, h) => sum + h.points, 0) / history.length),
-    hits: history.reduce((sum, h) => sum + h.exact_hits, 0),
-  };
+function toBase64(bytes: Uint8Array): string {
+  let bin = '';
+  const CHUNK = 0x8000; // String.fromCharCode с сотнями тысяч аргументов переполняет стек
+  for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  return btoa(bin);
+}
 
-  const { data: pastRows } = await supabaseAdmin
-    .from('prediction_jokes')
-    .select('text')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(PAST_JOKES_LIMIT);
-  const pastJokes: string[] = (pastRows ?? []).map((r: any) => r.text);
-
-  let joke = await generateJoke(
-    buildJokePrompt(displayName, raceName, history, stats, driverNames, pastJokes),
-    apiKey,
-  );
-  if (isDuplicate(joke, pastJokes)) {
-    // Одна повторная попытка: забракованный вариант дописываем в список «так уже шутили», иначе
-    // модель с высокой вероятностью выдаст его же. Второй дубль принимаем как есть — повтор лучше,
-    // чем пустое место, и последнее слово всё равно за админом: он решает, пересылать ли.
-    console.warn('admin-notify: шутка повторяет прошлую, перегенерируем один раз');
-    joke = await generateJoke(
-      buildJokePrompt(displayName, raceName, history, stats, driverNames, [...pastJokes, joke]),
-      apiKey,
-    );
-  }
-
-  const { error: saveError } = await supabaseAdmin
-    .from('prediction_jokes')
-    .upsert({ user_id: userId, race_id: raceId, text: joke }, { onConflict: 'user_id,race_id' });
-  if (saveError) {
-    // Не роняем шутку из-за проблемы с логом — она уже сгенерирована и полезна прямо сейчас.
-    // Потеряется только защита от повтора на следующей гонке.
-    console.error(`admin-notify: не удалось сохранить шутку: ${saveError.message}`);
-    warnings.push(`шутка для ${displayName} не сохранилась в prediction_jokes: ${saveError.message}`);
-  }
-  return joke;
+async function sendAdminPhoto(botToken: string, photo: Uint8Array, caption: string): Promise<any> {
+  const form = new FormData();
+  form.append('chat_id', ADMIN_CHAT_ID!);
+  form.append('caption', caption);
+  form.append('parse_mode', 'HTML');
+  form.append('photo', new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }), 'banner.jpg');
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, { method: 'POST', body: form });
+  return await res.json();
 }
 
 // Пишет в пульс только проблемы: admin-notify дёргается на каждое событие, а сторожу нужны лишь
@@ -165,6 +108,7 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
   const usersTable = supabaseAdmin.from('users') as any;
   const racesTable = supabaseAdmin.from('races') as any;
   let resolved: ResolvedEvent;
+  let banner: Uint8Array | null = null;
 
   if (body.event_type === 'registration') {
     const displayName = body.payload?.display_name;
@@ -181,7 +125,7 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
       console.error(`admin-notify: ошибка lookup users (id=${body.payload?.user_id}):`, userError.message);
     }
     const { data: race, error: raceError } = await racesTable
-      .select('name, season')
+      .select('name')
       .eq('id', body.payload?.race_id)
       .maybeSingle();
     if (raceError) {
@@ -190,30 +134,21 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
     const displayName = user?.display_name ?? '(неизвестный участник)';
     const raceNameText = race?.name ?? '(неизвестная гонка)';
 
-    // Шутка — украшение, а не суть события. Любой сбой (нет ключа, Gemini лежит, таймаут,
-    // мусор в ответе) гасим здесь и уходим со старым сухим текстом: админ обязан узнать
-    // о прогнозе в любом случае.
-    let joke: string | null = null;
-    try {
-      joke = await makeJoke(
-        supabaseAdmin,
-        String(body.payload?.user_id),
-        Number(body.payload?.race_id),
-        displayName,
-        raceNameText,
-        race?.season,
-        warnings,
-      );
-    } catch (e) {
-      console.warn(`admin-notify: шутка не сгенерирована: ${(e as Error).message}`);
-      warnings.push(`шутка для ${displayName} не сгенерирована: ${(e as Error).message}`);
+    // Баннер — украшение, а не суть события. Любой сбой (нет ключа, Workers AI лежит, исчерпана
+    // дневная квота, таймаут) гасим здесь и уходим с сухим текстом: админ обязан узнать о прогнозе.
+    if (race?.name) {
+      try {
+        banner = await makeBanner(supabaseAdmin, String(body.payload?.user_id), Number(body.payload?.race_id), race.name, warnings);
+      } catch (e) {
+        console.warn(`admin-notify: баннер не сгенерирован: ${(e as Error).message}`);
+        warnings.push(`баннер для ${displayName} не сгенерирован: ${(e as Error).message}`);
+      }
     }
 
     resolved = {
       event_type: 'prediction',
       display_name: displayName,
       race_name: raceNameText,
-      joke: joke ?? undefined,
     };
   } else if (body.event_type === 'result') {
     const { data: race, error: raceError } = await racesTable
@@ -294,11 +229,20 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
   }
 
   if (isQuietHours(new Date())) {
-    const { error } = await (supabaseAdmin.from('admin_notification_queue') as any).insert({ text });
+    const { error } = await (supabaseAdmin.from('admin_notification_queue') as any)
+      .insert({ text, photo_b64: banner ? toBase64(banner) : null });
     if (error) {
       return Response.json({ error: `queue insert: ${error.message}` }, { status: 500 });
     }
     return Response.json({ queued: true });
+  }
+
+  if (banner) {
+    const photoData = await sendAdminPhoto(botToken, banner, text);
+    if (photoData.ok) return Response.json({ sent: true, banner: true });
+    // Картинку Telegram не принял — уведомление важнее баннера, отправляем текстом.
+    console.error(`admin-notify: sendPhoto не прошёл: ${JSON.stringify(photoData)}`);
+    warnings.push(`баннер не ушёл в Telegram: ${JSON.stringify(photoData).slice(0, 300)}`);
   }
 
   const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

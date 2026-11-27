@@ -129,10 +129,26 @@ async function sendTelegramPhoto(photoUrl, caption, replyMarkup) {
   return data;
 }
 
+// Фото из памяти (base64), а не по URL: так adminflush досылает утром баннер «Спасибо за прогноз»,
+// который admin-notify положил в очередь ночью (миграция 0031, колонка photo_b64).
+async function sendTelegramPhotoBase64(photoB64, caption, chatId, replyMarkup) {
+  const token = readEnv('TELEGRAM_BOT_TOKEN');
+  const form = new FormData();
+  form.append('chat_id', chatId);
+  form.append('caption', caption);
+  form.append('parse_mode', 'HTML');
+  if (replyMarkup) form.append('reply_markup', JSON.stringify(replyMarkup));
+  form.append('photo', new Blob([Buffer.from(photoB64, 'base64')], { type: 'image/jpeg' }), 'banner.jpg');
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: form });
+  const data = await res.json();
+  if (!data.ok) throw new Error(`Telegram API error: ${JSON.stringify(data)}`);
+  return data;
+}
+
 async function sendTelegramDossier(message, replyMarkup, onFallback, { beforeSend } = {}) {
   return require('./dossier-message').deliverDossier(message, {
     token: readEnv('TELEGRAM_BOT_TOKEN'), chatId: readEnv('TELEGRAM_CHAT_ID'), replyMarkup, onFallback, beforeSend,
   });
 }
 
-module.exports = { readEnv, q, close, recordRun, sendTelegram, sendTelegramPhoto, sendTelegramDossier };
+module.exports = { readEnv, q, close, recordRun, sendTelegram, sendTelegramPhoto, sendTelegramPhotoBase64, sendTelegramDossier };

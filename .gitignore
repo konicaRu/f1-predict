@@ -34,3 +34,6 @@ telegram-token*
 # Черновики брейншторм-мокапов (superpowers)
 .superpowers/
 output/previews/
+
+# Превью ассетов баннеров (генерирует scripts/banner/make-assets.py)
+scripts/banner/preview/
