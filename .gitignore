@@ -37,3 +37,7 @@ output/previews/
 
 # Превью ассетов баннеров (генерирует scripts/banner/make-assets.py)
 scripts/banner/preview/
+
+# graphify: в git — граф и отчёт; локальный кэш и служебные флажки — нет
+graphify-out/cache/
+graphify-out/.cloud-cta-shown
