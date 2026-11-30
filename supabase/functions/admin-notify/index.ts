@@ -88,6 +88,18 @@ async function recordProblems(db: any, ok: boolean, errors: string[]): Promise<v
   if (error) console.error(`admin-notify: не удалось записать пульс: ${error.message}`);
 }
 
+// Запрос от залогиненного админа? Токен из Authorization проверяет Supabase Auth (подпись, срок),
+// флаг is_admin читаем из public.users. Публичный ключ вместо токена пользователя -> false.
+async function isAdminRequest(req: Request, supabaseAdmin: any): Promise<boolean> {
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) return false;
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !data?.user) return false;
+  const { data: row } = await (supabaseAdmin.from('users') as any)
+    .select('is_admin').eq('id', data.user.id).maybeSingle();
+  return row?.is_admin === true;
+}
+
 async function handle(req: Request, ctx: any, warnings: string[]): Promise<Response> {
   const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN');
   if (!botToken) {
@@ -160,6 +172,12 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
     }
     resolved = { event_type: 'result', race_name: race?.name ?? '(неизвестная гонка)' };
   } else if (body.event_type === 'pool_change') {
+    // pool_change уходит в ОБЩИЙ чат лиги сразу и без журнала повторов, поэтому его, в отличие от
+    // событий из триггеров, может слать только залогиненный админ (браузер шлёт его access token в
+    // Authorization). Иначе любой с публичным anon-ключом засыпал бы общий чат (ревью 2026-11-30).
+    if (!(await isAdminRequest(req, supabaseAdmin))) {
+      return Response.json({ error: 'pool_change: только для администратора' }, { status: 403 });
+    }
     const driversTable = supabaseAdmin.from('drivers') as any;
     const poolTable = supabaseAdmin.from('race_driver_pool') as any;
     const { data: race, error: raceError } = await racesTable

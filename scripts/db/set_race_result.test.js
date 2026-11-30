@@ -10,7 +10,7 @@ begin;
 set local statement_timeout='25s';
 do $$
 declare
-  v_race bigint;
+  v_race bigint; v_demo bigint; v_demo_scored boolean;
   actual jsonb; actual2 jsonb; actual9 jsonb; actualdup jsonb; actualpool jsonb;
   rc1 int; rc2 int; v_points int;
   v_res_status text; v_race_status text; v_scored boolean; v_res_match boolean;
@@ -25,6 +25,11 @@ begin
     values (2026,9911,'SR Test', now()-interval '1 day','open',false) returning id into v_race;
   insert into race_driver_pool(race_id,driver_id)
     select v_race, '_tr'||lpad(g::text,2,'0') from generate_series(1,12) g;
+  -- демо-гонка (0034): resulted, но scored=false — правка результата не должна делать её зачётной
+  insert into races(season,round,name,deadline_utc,status,scored)
+    values (2026,9912,'SR Demo', now()-interval '1 day','resulted',false) returning id into v_demo;
+  insert into race_driver_pool(race_id,driver_id)
+    select v_demo, '_tr'||lpad(g::text,2,'0') from generate_series(1,12) g;
 
   actual     := (select jsonb_agg('_tr'||lpad(g::text,2,'0')) from generate_series(1,10) g);
   actual2    := jsonb_build_array('_tr02','_tr01') || (select jsonb_agg('_tr'||lpad(g::text,2,'0')) from generate_series(3,10) g);
@@ -63,6 +68,13 @@ begin
   begin perform public.set_race_result(v_race, actualpool,null); exception when others then pool:=true;  end;
   execute 'reset role';
 
+  -- ПРАВКА ДЕМО-ГОНКИ (как админ): scored должен остаться false
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}','${ADMIN}'), true);
+  execute 'set local role authenticated';
+  perform public.set_race_result(v_demo, actual, 'demo fix');
+  execute 'reset role';
+  select scored into v_demo_scored from races where id=v_demo;
+
   -- НЕ-АДМИН (должно упасть)
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}','${USER}'), true);
   execute 'set local role authenticated';
@@ -70,8 +82,8 @@ begin
   execute 'reset role';
 
   create temp table _tr(res_status text, race_status text, scored boolean, points int,
-    rc1 int, rc2 int, res_match boolean, not10 boolean, dup boolean, pool boolean, nonadmin boolean) on commit drop;
-  insert into _tr values (v_res_status, v_race_status, v_scored, v_points, rc1, rc2, v_res_match, not10, dup, pool, nonadmin);
+    rc1 int, rc2 int, res_match boolean, not10 boolean, dup boolean, pool boolean, nonadmin boolean, demo_scored boolean) on commit drop;
+  insert into _tr values (v_res_status, v_race_status, v_scored, v_points, rc1, rc2, v_res_match, not10, dup, pool, nonadmin, v_demo_scored);
 end $$;
 select * from _tr;
 rollback;`;
@@ -93,6 +105,7 @@ async function once(){const c=new Client({connectionString:connStr,ssl:{rejectUn
     ['дубли -> отказ', r.dup===true],
     ['вне пула -> отказ', r.pool===true],
     ['не-админ -> отказ', r.nonadmin===true],
+    ['демо-гонка осталась незачётной', r.demo_scored===false],
   ];
   const ok=checks.every(c=>c[1]);
   for(const [n,p] of checks) console.log(`  ${p?'ok':'XX'}  ${n}`);

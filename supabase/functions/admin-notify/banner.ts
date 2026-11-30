@@ -10,7 +10,7 @@
 // вышло — накрываем последнюю сцену запасной кремовой панелью с текстом.
 //
 // Слепой прогноз не страдает: в промпт идёт только название гонки, содержимое прогноза — нет.
-import { decode, Image } from 'npm:imagescript@1.3.0';
+import { decode, Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 import {
   buildScenePrompt,
   contrastRatio,

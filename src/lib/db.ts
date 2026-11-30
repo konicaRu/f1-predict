@@ -259,13 +259,18 @@ async function notifyPoolChange(payload: {
   }
 }
 
+// Без ретрая, как setRaceResult: INSERT не идемпотентен. Таймаут не отменяет запрос — если вставка
+// успела пройти, повтор упал бы на duplicate key, админ увидел бы ложную ошибку, а уведомление о
+// замене не ушло бы. Зависание -> ошибка -> UI покажет её, после обновления страницы пилот виден.
 export async function addDriverToPool(raceId: number, driverId: string, reason?: string): Promise<void> {
-  await withRetry(async () => {
-    const { error } = await supabase
-      .from('race_driver_pool')
-      .insert({ race_id: raceId, driver_id: driverId, added_reason: reason || null });
-    if (error) throw error;
-  });
+  const { error } = await withTimeout(
+    (async () =>
+      supabase
+        .from('race_driver_pool')
+        .insert({ race_id: raceId, driver_id: driverId, added_reason: reason || null }))(),
+    10000,
+  );
+  if (error) throw error;
   await notifyPoolChange({ race_id: raceId, driver_id: driverId, action: 'added', reason });
 }
 
