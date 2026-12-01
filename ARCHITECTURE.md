@@ -18,6 +18,8 @@
 - Бэкенд: Supabase (Postgres + Auth). Anon-ключ публичен по дизайну — вся защита на RLS
   (`supabase/migrations/0003_rls.sql` и далее).
 - Данные F1: Jolpica API (основной), OpenF1 (фолбэк) — `scripts/import/`, `scripts/autoresults/`.
+  Все запросы к ним идут с `User-Agent: F1Predict/1.0`: с 2026-11-30 Jolpica (за Cloudflare) отвечает
+  403 на запросы без подписи — дефолтный `fetch` Node её не ставит.
 - ИИ-игрок: Gemini API (`gemini-2.5-flash`) — `scripts/ai-player/` (GridBot).
 - Уведомления: Telegram Bot API — `scripts/telegram/`.
 - Картинки-баннеры: Cloudflare Workers AI (`flux-2-klein-4b`, бесплатная квота) — `admin-notify/banner.ts`, `scripts/telegram/reminder-banner.js`.

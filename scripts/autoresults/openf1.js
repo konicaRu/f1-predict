@@ -1,9 +1,12 @@
 // Резервный источник — OpenF1. Сессия гонки ищется по дате (надёжнее парсинга англ. названия страны
 // из races.name), позиции сопоставляются с нашими drivers через driver_number -> name_acronym -> code.
 const WINDOW_MS = 3 * 24 * 60 * 60 * 1000; // ±3 дня — гонка должна попасть в это окно, иначе не она
+// Подпись как у Jolpica: OpenF1 пока пускает и без неё, но тот же Cloudflare-класс блокировки
+// (403 без User-Agent, 2026-11-30) не хочется ловить вторично на фолбэке.
+const OPTS = { headers: { 'user-agent': 'F1Predict/1.0' } };
 
 async function findSessionKey(raceDatetimeUtc) {
-  const res = await fetch('https://api.openf1.org/v1/sessions?year=2026&session_name=Race');
+  const res = await fetch('https://api.openf1.org/v1/sessions?year=2026&session_name=Race', OPTS);
   if (!res.ok) throw new Error(`OpenF1 sessions HTTP ${res.status}`);
   const sessions = await res.json();
   const target = new Date(raceDatetimeUtc).getTime();
@@ -25,8 +28,8 @@ async function fetchOpenF1Results(raceDatetimeUtc, driverCodeToId) {
   if (!sessionKey) return null;
 
   const [resultsRes, driversRes] = await Promise.all([
-    fetch(`https://api.openf1.org/v1/session_result?session_key=${sessionKey}`),
-    fetch(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`),
+    fetch(`https://api.openf1.org/v1/session_result?session_key=${sessionKey}`, OPTS),
+    fetch(`https://api.openf1.org/v1/drivers?session_key=${sessionKey}`, OPTS),
   ]);
   if (!resultsRes.ok) throw new Error(`OpenF1 session_result HTTP ${resultsRes.status}`);
   if (!driversRes.ok) throw new Error(`OpenF1 drivers HTTP ${driversRes.status}`);

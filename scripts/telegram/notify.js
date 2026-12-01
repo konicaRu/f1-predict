@@ -106,6 +106,8 @@ function diffPoolAdditions(currentPoolIds, activeDriverIds, openf1Codes, codeToI
     .sort((a, b) => a.driverId.localeCompare(b.driverId));
 }
 
+// Подпись как в dossier.js: без User-Agent Jolpica (Cloudflare) отвечает 403 — с 2026-11-30.
+const OPENF1_OPTS = { headers: { 'user-agent': 'F1Predict/1.0' } };
 const OPENF1_WINDOW_MS = 3 * 24 * 60 * 60 * 1000; // ±3 дня — тот же паттерн, что scripts/autoresults/openf1.js
 
 // Состав пилотов ближайшей по дате сессии этого гоночного уикенда (Practice/Qualifying/Race — любая,
@@ -114,7 +116,7 @@ const OPENF1_WINDOW_MS = 3 * 24 * 60 * 60 * 1000; // ±3 дня — тот же 
 // ошибке — вызывающий код сам решает, что с этим делать (см. checkDriverPool).
 async function fetchOpenF1SessionCodes(raceDatetimeUtc) {
   if (!raceDatetimeUtc) return null;
-  const res = await fetch('https://api.openf1.org/v1/sessions?year=2026');
+  const res = await fetch('https://api.openf1.org/v1/sessions?year=2026', OPENF1_OPTS);
   if (!res.ok) throw new Error(`OpenF1 sessions HTTP ${res.status}`);
   const sessions = await res.json();
   const target = new Date(raceDatetimeUtc).getTime();
@@ -129,7 +131,7 @@ async function fetchOpenF1SessionCodes(raceDatetimeUtc) {
   }
   if (!best || bestDiff > OPENF1_WINDOW_MS) return null;
 
-  const driversRes = await fetch(`https://api.openf1.org/v1/drivers?session_key=${best.session_key}`);
+  const driversRes = await fetch(`https://api.openf1.org/v1/drivers?session_key=${best.session_key}`, OPENF1_OPTS);
   if (!driversRes.ok) throw new Error(`OpenF1 drivers HTTP ${driversRes.status}`);
   const drivers = await driversRes.json();
   return new Set(drivers.map((d) => d.name_acronym).filter(Boolean));

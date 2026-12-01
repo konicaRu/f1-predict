@@ -46,12 +46,16 @@ async function q(text, params) {
 }
 async function close() { if (client) { try { await client.end(); } catch (_) { /* уже закрыт */ } client = null; } }
 
+// Jolpica за Cloudflare с 2026-11-30 отвечает 403 на запросы без User-Agent (дефолтный fetch Node);
+// с подписью — 200 (проверено 6/6 против 6/6). Та же подпись, что уже в telegram/dossier.js.
+const UA = 'F1Predict/1.0';
+
 // Jolpica REST с ретраем. p пример: '2025/driverStandings'
 async function fetchJolpica(p) {
   const url = `https://api.jolpi.ca/ergast/f1/${p}.json?limit=100`;
   for (let a = 1; a <= 5; a++) {
     try {
-      const res = await fetchWithTimeout(url, { headers: { accept: 'application/json' } }, 15000);
+      const res = await fetchWithTimeout(url, { headers: { accept: 'application/json', 'user-agent': UA } }, 15000);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return await res.json();
     } catch (e) { if (a === 5) throw e; await sleep(800 * a); }

@@ -29,6 +29,10 @@ export const BANNER_WIDTH = 1536;
 export const BANNER_HEIGHT = 512;
 const MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
 const MAX_SCENES = 3;
+// Общий срок на баннер. Функцию ограничивает Supabase (150 с на запрос на бесплатном плане);
+// pg_net перестаёт ждать через 60 с (0030), но функцию это не прерывает — только пишет журнал.
+const TOTAL_MS = 120000;
+const MIN_ATTEMPT_MS = 8000; // меньше — Cloudflare заведомо не успеет, попытку не начинаем
 
 function fromB64(b64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -75,16 +79,20 @@ async function generateOnce(prompt: string, accountId: string, token: string, ti
   }
 }
 
+// Обычно Cloudflare отвечает за 5-10 с, но 2026-11-30 в 23:09 МСК обе попытки по 20 с оборвались
+// по таймауту («The signal has been aborted»), через несколько часов — снова 6-8 с. Поэтому ждём
+// дольше (до 45 с на попытку), но не дольше общего срока deadline (см. makeThanksImage).
 export async function generateScene(
   prompt: string,
   accountId: string,
   token: string,
-  timeoutMs = 20000,
-  attempts = 2,
+  { timeoutMs = 45000, attempts = 2, deadline = Infinity }: { timeoutMs?: number; attempts?: number; deadline?: number } = {},
 ): Promise<Uint8Array> {
   for (let a = 1; a <= attempts; a++) {
+    const left = deadline - Date.now();
+    if (left < MIN_ATTEMPT_MS) throw new Error(`Workers AI: не хватило времени на попытку ${a}/${attempts}`);
     try {
-      return await generateOnce(prompt, accountId, token, timeoutMs);
+      return await generateOnce(prompt, accountId, token, Math.min(timeoutMs, left));
     } catch (e) {
       // Обрыв сети и сработавший таймаут — тоже транзиентные: HTTP-статуса у них нет вовсе.
       const transient = (e as { transient?: boolean }).transient ?? true;
@@ -135,17 +143,28 @@ export type ThanksBanner = { jpeg: Uint8Array; prompt: string; scenes: number; f
 
 export async function makeThanksImage(
   raceName: string,
-  generate: (prompt: string) => Promise<Uint8Array>,
-  { maxScenes = MAX_SCENES, budgetMs = 35000 } = {},
+  generate: (prompt: string, deadline: number) => Promise<Uint8Array>,
+  { maxScenes = MAX_SCENES, totalMs = TOTAL_MS } = {},
 ): Promise<ThanksBanner> {
   const style = styleForRace(raceName);
   const font = (FONTS as Record<string, { ink: number[] }>)[style.fontKey];
-  const started = Date.now();
+  const deadline = Date.now() + totalMs;
   let last: Image | null = null;
+  let lastPrompt = '';
   let prompt = '';
   for (let n = 1; n <= maxScenes; n++) {
     prompt = buildScenePrompt('thanks', raceName, pickScene(), style);
-    const scene = await decodeImage(await generate(prompt), 'сцена');
+    let bytes: Uint8Array;
+    try {
+      bytes = await generate(prompt, deadline);
+    } catch (e) {
+      // Первая сцена не вышла — баннера нет, отдаём ошибку наверх (уведомление уйдёт текстом).
+      // Есть сцена без места под текст — лучше она с запасной панелью, чем ничего.
+      if (!last) throw e;
+      console.warn(`admin-notify: сцена ${n}/${maxScenes} не сгенерирована (${(e as Error).message}), беру прошлую с панелью`);
+      break;
+    }
+    const scene = await decodeImage(bytes, 'сцена');
     if (scene.width !== BANNER_WIDTH || scene.height !== BANNER_HEIGHT) scene.resize(BANNER_WIDTH, BANNER_HEIGHT);
     const box = textBoxFor(scene, font.ink);
     if (box) {
@@ -153,8 +172,8 @@ export async function makeThanksImage(
     }
     console.warn(`admin-notify: на сцене ${n}/${maxScenes} нет пустого места под текст, перерисовываю`);
     last = scene;
-    // admin-notify ждут не дольше 60 с (pg_net, миграция 0030): ещё одна сцена туда может не влезть.
-    if (Date.now() - started > budgetMs) break;
+    lastPrompt = prompt;
+    if (deadline - Date.now() < MIN_ATTEMPT_MS) break;
   }
-  return { jpeg: await withOverlay(last!), prompt, scenes: maxScenes, fallback: true };
+  return { jpeg: await withOverlay(last!), prompt: lastPrompt, scenes: maxScenes, fallback: true };
 }

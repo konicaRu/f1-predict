@@ -31,7 +31,8 @@ function isTransient(status, message) {
   return status === 429 || status >= 500;
 }
 
-async function generateScene(prompt, { timeoutMs = 25000, attempts = 2 } = {}) {
+// 45 с на попытку — как в admin-notify: 2026-11-30 Cloudflare однажды не уложился в 20 с дважды.
+async function generateScene(prompt, { timeoutMs = 45000, attempts = 2 } = {}) {
   const accountId = readEnv('CLOUDFLARE_ACCOUNT_ID');
   const token = readEnv('CLOUDFLARE_API_TOKEN');
   for (let a = 1; a <= attempts; a++) {

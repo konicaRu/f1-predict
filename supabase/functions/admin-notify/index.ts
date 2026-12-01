@@ -51,7 +51,7 @@ async function makeBanner(
   }
 
   try {
-    const banner = await makeThanksImage(raceName, (prompt) => generateScene(prompt, accountId, token));
+    const banner = await makeThanksImage(raceName, (prompt, deadline) => generateScene(prompt, accountId, token, { deadline }));
     if (banner.fallback) warnings.push(`баннер для ${raceName}: пустого картуша нет ни на одной из ${banner.scenes} сцен, наложена запасная панель`);
     await supabaseAdmin.from('prediction_banners')
       .update({ prompt: banner.prompt }).eq('user_id', userId).eq('race_id', raceId);

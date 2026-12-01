@@ -13,7 +13,8 @@ import {
 } from '../_shared/race-banner.mjs';
 import FONTS from '../_shared/banner-fonts.json' with { type: 'json' };
 import { THANKS_TEXT_B64 } from './banner-assets.ts';
-import { BANNER_HEIGHT, BANNER_WIDTH, makeThanksImage } from './banner.ts';
+import { assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { BANNER_HEIGHT, BANNER_WIDTH, generateScene, makeThanksImage } from './banner.ts';
 
 const seq = (...xs: number[]) => {
   let i = 0;
@@ -122,4 +123,39 @@ Deno.test('makeThanksImage: сцена не того размера привод
   const res = await makeThanksImage('British Grand Prix', () => Promise.resolve(small.encodeJPEG(80)), { maxScenes: 1 });
   const out = await decode(res.jpeg);
   assertEquals([out.width, out.height], [BANNER_WIDTH, BANNER_HEIGHT]);
+});
+
+Deno.test('makeThanksImage: первая сцена не сгенерирована — ошибка наверх (уведомление уйдёт текстом)', async () => {
+  await assertRejects(
+    () => makeThanksImage('Abu Dhabi Grand Prix', () => Promise.reject(new Error('The signal has been aborted'))),
+    Error,
+    'aborted',
+  );
+});
+
+Deno.test('makeThanksImage: сбой на второй сцене — прошлая сцена с запасной панелью, а не ошибка', async () => {
+  const busy = await scene({ panel: false }).encodeJPEG(90);
+  let calls = 0;
+  const res = await makeThanksImage('Monaco Grand Prix', () => {
+    calls++;
+    return calls === 1 ? Promise.resolve(busy) : Promise.reject(new Error('timeout'));
+  });
+  assertEquals([res.fallback, calls], [true, 2]);
+  assertStringIncludes(res.prompt, 'Monaco Grand Prix');
+});
+
+Deno.test('makeThanksImage: генератор получает общий срок ~120 с', async () => {
+  const jpeg = await scene({ panel: true }).encodeJPEG(90);
+  let got = 0;
+  const before = Date.now();
+  await makeThanksImage('British Grand Prix', (_p, deadline) => { got = deadline; return Promise.resolve(jpeg); });
+  assert(got - before >= 119000 && got - before <= 121000, `срок ${got - before} мс`);
+});
+
+Deno.test('generateScene: срок истёк — попытка не начинается (без запроса в сеть)', async () => {
+  await assertRejects(
+    () => generateScene('p', 'acc', 'tok', { deadline: Date.now() + 1000 }),
+    Error,
+    'не хватило времени',
+  );
 });
