@@ -44,6 +44,38 @@ function isDeadlineDayMsk(deadlineUtc, date = new Date()) {
   return mskDate(new Date(deadlineUtc)) === mskDate(date);
 }
 
+// Догон напоминания о дедлайне. Плановые deadline-слоты (Ср/Чт 10:23 и 19:23 МСК) у GitHub
+// Actions пропадают: 02–03.12.2026 не пришёл ни один из трёх, хотя другие прогоны шли. Поэтому
+// любой другой уцелевший прогон досылает напоминание, если сегодня (по МСК) день дедлайна или
+// канун, голосование открыто, уже 10:00 МСК или позже (раньше планового слота не шлём) и
+// напоминание сегодня ещё не уходило. deadlineRunTimes — моменты успешных notify:deadline.
+function deadlineCatchUpDue(deadlineUtc, deadlineRunTimes, now = new Date()) {
+  const deadline = new Date(deadlineUtc);
+  if (deadline <= now) return false;
+  const mskDate = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Europe/Moscow' });
+  const mskHour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Moscow', hour: '2-digit', hour12: false }));
+  if (mskHour < 10) return false;
+  const today = mskDate(now);
+  const daysLeft = Math.round((Date.parse(mskDate(deadline)) - Date.parse(today)) / 86400000);
+  if (daysLeft !== 0 && daysLeft !== 1) return false;
+  return !deadlineRunTimes.some((t) => mskDate(t) === today);
+}
+
+async function catchUpDeadline(warnings) {
+  const races = await thisWeekOpenRaces();
+  const { rows } = await q(
+    `select ran_at from job_runs where job = 'notify:deadline' and ok and ran_at > now() - interval '2 days'`,
+  );
+  const times = rows.map((r) => r.ran_at);
+  const due = races.filter((r) => deadlineCatchUpDue(r.deadline_utc, times));
+  if (due.length === 0) return;
+  console.log(`deadline-догон: плановое напоминание сегодня не уходило — досылаем (${due.map((r) => r.name).join(', ')})`);
+  const own = [];
+  await deadline({ getRaces: async () => due, warnings: own });
+  await recordRun('notify:deadline', true, ['отправлено догоном из другого прогона', ...own]);
+  warnings.push(...own.map((w) => `deadline-догон: ${w}`));
+}
+
 function notVotedNames(users, votedIds) {
   const voted = new Set(votedIds);
   return users
@@ -632,6 +664,14 @@ async function main() {
         warnings.push(`aiplayer: ${e.message}`);
       }
     }
+    if (mode !== 'deadline') {
+      try {
+        await catchUpDeadline(warnings);
+      } catch (e) {
+        console.warn('deadline-догон: сорвался, продолжаем основной режим:', e.message);
+        warnings.push(`deadline-догон: ${e.message}`);
+      }
+    }
     await modes[mode]({ warnings });
     try {
       await checkWatchdogAlive();
@@ -656,4 +696,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { raceweek, deadline, sendReminderBanners, reminderCaption, mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };
+module.exports = { raceweek, deadline, deadlineCatchUpDue, sendReminderBanners, reminderCaption, mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };

@@ -1,4 +1,4 @@
-const { mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff } = require('./notify');
+const { mskWeekday, isDeadlineDayMsk, deadlineCatchUpDue, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff } = require('./notify');
 
 function check(name, actual, expected) {
   const ok = JSON.stringify(actual) === JSON.stringify(expected);
@@ -161,5 +161,15 @@ if (!check(
 )) fail++;
 if (!check('resultDiff: без изменений -> пусто', resultDiff(['a', 'b'], ['a', 'b'], monCodes), '')) fail++;
 
-console.log(fail === 0 ? 'ВСЕ 32 PASS' : `ПРОВАЛЕНО: ${fail}`);
+// deadlineCatchUpDue — догон пропавшего deadline-слота (инцидент 02–03.12.2026).
+const AD = '2026-12-03T20:00:00Z'; // Абу-Даби, дедлайн чт 23:00 МСК
+if (!check('догон: чт 10:47 МСК, сегодня не слали -> true', deadlineCatchUpDue(AD, [], new Date('2026-12-03T07:47:00Z')), true)) fail++;
+if (!check('догон: ср 13:40 МСК (канун) -> true', deadlineCatchUpDue(AD, [], new Date('2026-12-02T10:40:00Z')), true)) fail++;
+if (!check('догон: чт, но уже слали сегодня -> false', deadlineCatchUpDue(AD, ['2026-12-03T07:10:00Z'], new Date('2026-12-03T13:00:00Z')), false)) fail++;
+if (!check('догон: чт, слали только вчера -> true', deadlineCatchUpDue(AD, ['2026-12-02T16:10:00Z'], new Date('2026-12-03T13:00:00Z')), true)) fail++;
+if (!check('догон: чт 07:00 МСК (раньше слота) -> false', deadlineCatchUpDue(AD, [], new Date('2026-12-03T04:00:00Z')), false)) fail++;
+if (!check('догон: вт (за 2 дня) -> false', deadlineCatchUpDue(AD, [], new Date('2026-12-01T10:40:00Z')), false)) fail++;
+if (!check('догон: после дедлайна -> false', deadlineCatchUpDue(AD, [], new Date('2026-12-03T20:30:00Z')), false)) fail++;
+
+console.log(fail === 0 ? 'ВСЕ 39 PASS' : `ПРОВАЛЕНО: ${fail}`);
 process.exit(fail === 0 ? 0 : 1);
