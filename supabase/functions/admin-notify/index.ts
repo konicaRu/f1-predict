@@ -63,16 +63,9 @@ async function makeBanner(
   }
 }
 
-function toBase64(bytes: Uint8Array): string {
-  let bin = '';
-  const CHUNK = 0x8000; // String.fromCharCode с сотнями тысяч аргументов переполняет стек
-  for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-  return btoa(bin);
-}
-
-async function sendAdminPhoto(botToken: string, photo: Uint8Array, caption: string): Promise<any> {
+async function sendPhoto(botToken: string, chatId: string, photo: Uint8Array, caption: string): Promise<any> {
   const form = new FormData();
-  form.append('chat_id', ADMIN_CHAT_ID!);
+  form.append('chat_id', chatId);
   form.append('caption', caption);
   form.append('parse_mode', 'HTML');
   form.append('photo', new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }), 'banner.jpg');
@@ -82,6 +75,15 @@ async function sendAdminPhoto(botToken: string, photo: Uint8Array, caption: stri
 
 // Пишет в пульс только проблемы: admin-notify дёргается на каждое событие, а сторожу нужны лишь
 // сбои (ok=false) и проглоченные ошибки — их он покажет разовым предупреждением.
+async function sendText(botToken: string, chatId: string, text: string): Promise<any> {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+  });
+  return await res.json();
+}
+
 async function recordProblems(db: any, ok: boolean, errors: string[]): Promise<void> {
   if (ok && errors.length === 0) return;
   const { error } = await db.from('job_runs').insert({ job: 'admin-notify', ok, errors: errors.map((e) => e.slice(0, 500)) });
@@ -246,33 +248,41 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
     }
   }
 
+  // «Спасибо за прогноз» (баннер, а без него — текст) уходит в ОБЩИЙ чат лиги сразу, без тихих
+  // часов (решение пользователя 2026-12-03; раньше баннер видел только админ). Только при готовом
+  // баннере: он гарантирует, что прогноз реально есть в БД (эндпоинт открыт под anon-ключом, и
+  // выдуманное событие не должно попасть в общий чат). Сорвалась генерация — общий чат молчит,
+  // админ получает текст, сторож — предупреждение. Содержимого прогноза
+  // в сообщении нет — только имя и гонка, слепой прогноз не страдает. Админу остаётся текст.
+  // Повтор извне не задублирует баннер: makeBanner() пускает один заказ на пару (user, race).
+  if (resolved.event_type === 'prediction' && banner) {
+    const generalChatId = Deno.env.get('TELEGRAM_CHAT_ID');
+    if (!generalChatId) {
+      warnings.push('TELEGRAM_CHAT_ID не настроен — «Спасибо за прогноз» не ушло в общий чат');
+    } else {
+      let data = await sendPhoto(botToken, generalChatId, banner, text);
+      if (!data.ok) {
+        console.error(`admin-notify: sendPhoto в общий чат не прошёл: ${JSON.stringify(data)}`);
+        warnings.push(`баннер не ушёл в общий чат: ${JSON.stringify(data).slice(0, 300)}`);
+        data = await sendText(botToken, generalChatId, text);
+        if (!data.ok) warnings.push(`«Спасибо за прогноз» не ушло в общий чат: ${JSON.stringify(data).slice(0, 300)}`);
+      }
+    }
+  }
+
   if (isQuietHours(new Date())) {
-    const { error } = await (supabaseAdmin.from('admin_notification_queue') as any)
-      .insert({ text, photo_b64: banner ? toBase64(banner) : null });
+    const { error } = await (supabaseAdmin.from('admin_notification_queue') as any).insert({ text, photo_b64: null });
     if (error) {
       return Response.json({ error: `queue insert: ${error.message}` }, { status: 500 });
     }
-    return Response.json({ queued: true });
+    return Response.json({ queued: true, banner: !!banner });
   }
 
-  if (banner) {
-    const photoData = await sendAdminPhoto(botToken, banner, text);
-    if (photoData.ok) return Response.json({ sent: true, banner: true });
-    // Картинку Telegram не принял — уведомление важнее баннера, отправляем текстом.
-    console.error(`admin-notify: sendPhoto не прошёл: ${JSON.stringify(photoData)}`);
-    warnings.push(`баннер не ушёл в Telegram: ${JSON.stringify(photoData).slice(0, 300)}`);
-  }
-
-  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text, parse_mode: 'HTML' }),
-  });
-  const data = await res.json();
+  const data = await sendText(botToken, ADMIN_CHAT_ID, text);
   if (!data.ok) {
     return Response.json({ error: `Telegram API error: ${JSON.stringify(data)}` }, { status: 500 });
   }
-  return Response.json({ sent: true });
+  return Response.json({ sent: true, banner: !!banner });
 }
 
 export default {

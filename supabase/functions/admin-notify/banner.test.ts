@@ -8,7 +8,6 @@ import {
   GRID_H,
   GRID_W,
   pickScene,
-  reminderLines,
   styleForRace,
 } from '../_shared/race-banner.mjs';
 import FONTS from '../_shared/banner-fonts.json' with { type: 'json' };
@@ -75,11 +74,6 @@ Deno.test('buildScenePrompt: стиль страны, трасса, пустой
   assertStringIncludes(thanks, 'number 12');
   assertStringIncludes(thanks, 'EMPTY');
   assertStringIncludes(thanks, 'no text');
-  assertStringIncludes(buildScenePrompt('reminder', 'Abu Dhabi Grand Prix', s), 'waits alone on the starting grid');
-});
-
-Deno.test('reminderLines: нейтральная формулировка без рода', () => {
-  assertEquals(reminderLines('Martini'), ['MARTINI,', 'ТВОЕГО ПРОГНОЗА', 'ЕЩЁ НЕТ!', 'МЫ ЖДЁМ ТЕБЯ!']);
 });
 
 Deno.test('findTextBox: находит пустую панель и не находит места на пёстрой сцене', () => {

@@ -13,8 +13,10 @@
      шрифтом. Им накрываем сцену, если модель так и не нарисовала пустой картуш.
 
 Шрифты — системные URW base35 с кириллицей (AGPL с font exception, см. fonts/COPYRIGHT-urw-base35.txt),
-скопированы в scripts/banner/fonts/. Напоминания (scripts/telegram/reminder-banner.js) берут
-шрифты оттуда же.
+скопированы в scripts/banner/fonts/. Строка на языке страны (поле `local` в banner-fonts.json) —
+DejaVu Sans Bold (свободная лицензия, fonts/COPYRIGHT-dejavu.txt); Pillow должен быть собран с raqm.
+Для арабского региона главный шрифт — Nimbus Sans Bold Italic: прежний каллиграфический Z003
+читался плохо (2026-12-03).
 """
 import base64
 import io
@@ -72,10 +74,23 @@ def make_thanks_block(key) -> bytes:
     # блок по английской строке, и при вписывании в картуш «СПАСИБО» становится мелким.
     ru_w = max(d.textlength(t, font=fit(d, t, key, max_w, sz)) for t, sz in (('СПАСИБО', 190), ('ЗА ПРОГНОЗ!', 170)))
     d.line([(cx - 330, 420), (cx + 330, 420)], fill=GOLD, width=8)
-    draw_lines(d, key, cx, [
-        ('THANK YOU FOR YOUR PREDICTION!', 525, 80, GREEN),
-        ('OBRIGADO PELO PALPITE!', 660, 80, GREEN),
-    ], ink, ru_w)
+    local = CONFIG[key].get('local')
+    if local:
+        # Одна строка на языке страны гонки (Абу-Даби — арабский, 2026-12-03). Арабице нужна
+        # сборка Pillow с raqm: без неё буквы не соединяются и идут слева направо.
+        size = 110
+        while size > 10:
+            f = ImageFont.truetype(str(FONTS / local['file']), size, layout_engine=ImageFont.Layout.RAQM)
+            opts = dict(font=f, direction=local.get('dir'), language=local.get('lang'))
+            if d.textlength(local['text'], **opts) <= ru_w:
+                break
+            size -= 2
+        d.text((cx, 590), local['text'], fill=GREEN, anchor='mm', stroke_width=max(2, size // 22), stroke_fill=CREAM, **opts)
+    else:
+        draw_lines(d, key, cx, [
+            ('THANK YOU FOR YOUR PREDICTION!', 525, 80, GREEN),
+            ('OBRIGADO PELO PALPITE!', 660, 80, GREEN),
+        ], ink, ru_w)
     im = im.crop(im.getbbox())
     # Картуш на баннере не шире ~0.42×1536 ≈ 650 px — больше хранить незачем (размер бандла).
     if im.width > 700:

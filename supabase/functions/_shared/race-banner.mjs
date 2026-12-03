@@ -1,6 +1,6 @@
 // Общая логика баннеров к гонке (2026-11-27): стиль страны гонки, промпт сцены и поиск
 // пустого картуша под текст. Чистые функции без зависимостей — модуль импортируют и Edge Function
-// admin-notify (Deno, «Спасибо за прогноз»), и scripts/telegram (Node, напоминание в день дедлайна).
+// admin-notify (Deno, «Спасибо за прогноз»). Баннеры-напоминания в день дедлайна убраны 2026-12-03.
 //
 // Принцип: модель рисует сцену и ПУСТОЙ картуш в стиле страны, а текст пишем мы — бесплатные
 // модели путают кириллицу («СДЕЛАБА» вместо «СДЕЛАЛА»), а проверка Gemini такие ошибки пропускала.
@@ -74,12 +74,10 @@ export function pickScene(rand = Math.random) {
   return { color: pick(COLORS), number: 1 + (Math.floor(rand() * 99) % 99), weather: pick(WEATHER) };
 }
 
-// kind: 'thanks' — пилот довольный мчит по трассе; 'reminder' — пустая машина ждёт на старте.
+// kind: 'thanks' — пилот довольный мчит по трассе (другие виды баннеров убраны 2026-12-03).
 // В промпт попадает только название гонки: содержимое чьего-либо прогноза — никогда (слепой прогноз).
 export function buildScenePrompt(kind, raceName, scene, style = styleForRace(raceName)) {
-  const action = kind === 'reminder'
-    ? `an empty ${scene.color} retro open-wheel race car with number ${scene.number} waits alone on the starting grid with its cockpit open, a pit crew member in overalls waves an invitation to come and drive`
-    : `a smiling driver in leather helmet and goggles races a ${scene.color} retro open-wheel race car with number ${scene.number}`;
+  const action = `a smiling driver in leather helmet and goggles races a ${scene.color} retro open-wheel race car with number ${scene.number}`;
   return (
     `Wide horizontal banner, ${style.art}. ` +
     `Scene on the LEFT 45% of the image: at the ${raceName} ${scene.weather}, ${action}, ` +
@@ -214,9 +212,3 @@ export function contrastRatio(rgb, bgLuma) {
 }
 
 export const MIN_CONTRAST = 4.5;
-
-// Нейтрально, без рода («сделал/сделала»): пола в профиле нет. Фраза разбита на короткие строки —
-// одной длинной строкой текст ужимался под ширину картуша и становился мелким.
-export function reminderLines(displayName) {
-  return [`${String(displayName).toUpperCase()},`, 'ТВОЕГО ПРОГНОЗА', 'ЕЩЁ НЕТ!', 'МЫ ЖДЁМ ТЕБЯ!'];
-}

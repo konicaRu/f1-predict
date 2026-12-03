@@ -1,5 +1,6 @@
 {
-  "arabic": { "file": "arabic.otf", "source": "Z003 Medium Italic (URW base35)", "ink": [122, 20, 28] },
+  "arabic": { "file": "arabic.otf", "source": "Nimbus Sans Bold Italic (URW base35)", "ink": [122, 20, 28],
+    "local": { "text": "شكراً على توقعك!", "file": "arabic-local.ttf", "source": "DejaVu Sans Bold", "lang": "ar", "dir": "rtl" } },
   "asia": { "file": "asia.otf", "source": "URW Gothic Demi (URW base35)", "ink": [150, 26, 22] },
   "america": { "file": "america.otf", "source": "URW Bookman Demi Italic (URW base35)", "ink": [165, 20, 40] },
   "latin": { "file": "latin.otf", "source": "C059 Bold Italic (URW base35)", "ink": [140, 30, 18] },
