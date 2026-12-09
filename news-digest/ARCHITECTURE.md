@@ -1,6 +1,7 @@
 # ARCHITECTURE — F1 News Digest
 
-> Целевое устройство. Статус каждой части — в `PLAN.md`; пока ничего не реализовано (2026-12-09).
+> Целевое устройство. Статус каждой части — в `PLAN.md`. Сделано (2026-12-09): каркас — таблицы,
+> `run.js`, отчёт о прогоне, workflow. Сборщиков и нейросети пока нет.
 > Общая архитектура проекта — `../ARCHITECTURE.md`.
 
 ## Назначение
@@ -14,7 +15,7 @@
 
 | Общее | Как используется |
 |---|---|
-| Supabase (Postgres) | свои таблицы `news_*`; таблица `drivers` — только чтение; `job_runs` — журнал прогонов |
+| Supabase (Postgres) | свои таблицы `news_*` (миграция `0035`); таблица `drivers` — только чтение; `job_runs` — только пульс и падение прогона |
 | Telegram-бот | тот же `TELEGRAM_BOT_TOKEN`; адресат — `TELEGRAM_ADMIN_CHAT_ID`, позже `TELEGRAM_CHAT_ID` |
 | Gemini | тот же `GEMINI_API_KEY`, что у GridBot (квота общая) |
 | GitHub Actions | свой workflow `news-digest.yml` |
@@ -53,7 +54,8 @@ flowchart LR
 
 | Путь | Что делает |
 |---|---|
-| `sources.yaml` | список источников: `id, name, type, url, lang, tier` (+ для Instagram — аккаунт) |
+| `config.json` ✅ | `report_mode`, `urgent_per_day` и источники: `id, name, type, url, lang, tier, group[, via]` |
+| `lib.js` ✅ | БД с ретраем обрывов, пульс `job_runs`, отправка в Telegram (`silent` — ночью) |
 | `collectors/<type>.js` | забирает свежие записи источника, возвращает массив в общем формате; сбой одного источника не роняет прогон |
 | `pipeline/dedup.js` | отсекает виденное (URL, хэш нормализованного заголовка) |
 | `pipeline/llm.js` | клиент: Gemini → фолбэк GitHub Models; JSON-ответы; ретраи 429/5xx |
@@ -61,8 +63,8 @@ flowchart LR
 | `pipeline/label.js` | метка достоверности по правилам `PLAN.md` — чистая функция, покрыта тестами |
 | `pipeline/summary.js` | саммари истории на русском |
 | `publish/telegram.js` | срочные сообщения, пятничный дайджест, сообщения о смене метки |
-| `publish/report.js` | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
-| `run.js` | точка входа: `node run.js collect` / `node run.js digest` |
+| `publish/report.js` ✅ | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
+| `run.js` ✅ | точка входа: `node run.js collect\|digest [--dry-run]`; реестр `COLLECTORS` по типу источника (пока пуст) |
 
 ## Общий формат записи
 
@@ -74,15 +76,23 @@ flowchart LR
 ## Схема БД (черновик)
 
 ```sql
-news_items   -- сырые записи из источников
+news_items   -- сырые записи из источников (схема — supabase/migrations/0035_news_digest.sql)
   id, source_id, url unique, title, text, image_url, lang, tier,
   published_at, fetched_at, is_news bool null, story_id → news_stories,
   refers_to text null, is_denial bool
 
 news_stories -- история = кластер записей
-  id, title_ru, summary_ru, importance 1..5, label,
-  first_seen_at, updated_at, sent_at null, sent_label null
+  id, title_ru, summary_ru, importance 1..5, label confirmed|trusted|rumour|denied,
+  first_seen_at, updated_at, sent_at null, sent_label null, digest_at null
+
+news_items   -- + title_hash (дедуп перепечаток)
+
+news_runs    -- отчёт о прогоне (D12)
+  id, mode collect|digest, started_at, finished_at, ok, report jsonb
 ```
+
+Почему `news_runs`, а не `job_runs.errors`: сторож шлёт тревогу на каждую строку `errors[]`;
+сбой одного источника — штатная ситуация для отчёта, не для тревоги.
 
 RLS включён, политик для `anon`/`authenticated` нет: доступ только у скрипта через
 `SUPABASE_DB_URL` (как у остальных `scripts/*`).
@@ -111,5 +121,8 @@ RLS включён, политик для `anon`/`authenticated` нет: дос�
 
 - X/Twitter и Facebook не читаются (решение D3 в `PLAN.md`).
 - Instagram видит только профессиональные аккаунты.
+- 6 изданий без своего RSS (AMuS, Speedweek, Bild, The Athletic, AP, De Telegraaf) читаются через
+  RSS-поиск Google News по сайту: ссылки ведут через переадресацию Google.
+- Bild и De Telegraaf не открываются с ПК разработчика (таймаут соединения) — напрямую не читаем.
 - Платные статьи — только анонс; саммари своими словами + ссылка, без перепечатки.
 - Из Linux-песочницы api.telegram.org недоступен — проверка отправки только через Actions или ПК.

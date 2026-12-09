@@ -14,7 +14,8 @@
     "test:security_grants": "node security_grants.test.js",
     "test:gridbot": "node gridbot.test.js",
     "test:guest_access": "node guest_access.test.js",
-    "test": "node scoring.test.js && node view.test.js && node rls.test.js"
+    "test": "node scoring.test.js && node view.test.js && node rls.test.js",
+    "test:news_digest": "node news_digest.test.js"
   },
   "dependencies": {
     "pg": "^8.13.0"

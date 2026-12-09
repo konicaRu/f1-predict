@@ -550,8 +550,8 @@ f1-predict/
 │   ├── ai-player/           GridBot: прогноз + объяснение в Telegram
 │   ├── telegram/            напоминания и итоги в чат
 │   └── export/               бэкап в Google Sheets
-├── news-digest/          бот-дайджест новостей Ф1 (план, в разработке)
-├── .github/workflows/    deploy · keepalive · telegram-notify
+├── news-digest/          бот-дайджест новостей Ф1 (в разработке: каркас готов)
+├── .github/workflows/    deploy · keepalive · telegram-notify · news-digest
 └── docs/
     ├── plan.md            единый источник правды: решения, БД, дизайн, roadmap
     ├── constitution.md    незыблемые принципы проекта

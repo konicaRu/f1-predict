@@ -32,7 +32,7 @@
 
 ## Метка достоверности (правило для кода)
 
-Уровни источников в `sources.yaml`: `official` · `trusted` · `rumour` · `signal`.
+Уровни источников в `config.json`: `official` · `trusted` · `rumour` · `signal`.
 
 | Метка | Условие (проверяется по порядку) |
 |---|---|
@@ -84,7 +84,10 @@
   - `every` — после каждого прогона (по умолчанию на время наблюдения в Фазе 1);
   - `daily` — одна сводка за сутки (10:17 МСК) + сразу только при ошибках;
   - `errors` — только при ошибках.
-- Тот же отчёт пишется в `job_runs` (`errors[]`) — история видна и в БД.
+- Отчёт целиком хранится в `news_runs.report` (jsonb) — история и «сломан N прогонов подряд».
+- В `job_runs` пишется только пульс и падение прогона целиком: сторож шлёт тревогу на каждую
+  строку `errors[]`, сбой одного источника из ~30 туда не идёт.
+- Ночью (23:00–10:00 МСК) отчёт приходит **беззвучно**.
 
 ## Ритм
 
@@ -110,14 +113,19 @@
 ## Фазы и задачи
 
 ### Фаза 0 — Каркас
-- [ ] `news-digest/package.json` (Node 20, CommonJS, `pg`, тест-раннер `node --test`)
-- [ ] `sources.yaml` — стартовый список (см. ниже), у каждого: `id, name, type, url, lang, tier`
-- [ ] Миграция: таблицы `news_items`, `news_stories`, RLS включён, анон-доступа нет (тест сначала — `scripts/db`)
-- [ ] `lib.js`: подключение к БД (как `scripts/*/lib.js`, с ретраем обрывов), запись в `job_runs`
-- [ ] Workflow `.github/workflows/news-digest.yml`: ручной запуск + два крона, секреты
+- [x] `news-digest/package.json` (Node 20, CommonJS, `pg`, тест-раннер `node --test`)
+- [x] `config.json` — настройки (`report_mode`, `urgent_per_day`) + 21 издание: `id, name, type, url, lang, tier, group`
+- [x] Миграция `0035_news_digest.sql`: `news_items`, `news_stories`, `news_runs`; RLS без политик, гранты отозваны
+      (тест `scripts/db/news_digest.test.js` — сначала упал, после миграции 12/12; применено к облаку 2026-12-09)
+- [x] `lib.js`: БД с ретраем обрывов, пульс в `job_runs`, отправка в Telegram (ночью — беззвучно)
+- [x] Отчёт о прогоне `publish/report.js` + тесты; `run.js collect|digest [--dry-run]`
+- [x] Живой прогон с ПК: строка в `news_runs`, пульс `news:collect ok`, отчёт в личку
+- [x] Workflow `.github/workflows/news-digest.yml`: ручной запуск + два крона, тесты перед прогоном, тревога при падении
+- [ ] Первый прогон workflow в GitHub Actions (после пуша)
 
 ### Фаза 1 — MVP: журналы → личка
-- [ ] Проверить RSS у каждого издания; где нет — сборщик страницы новостей
+- [x] Проверить RSS у каждого издания (2026-12-09): 15 — свой RSS; AMuS, Speedweek, Bild, The Athletic, AP,
+      De Telegraaf — своего нет → поиск Google News по сайту (ссылки через переадресацию Google)
 - [ ] Сборщик `rss` + нормализация в общий формат записи
 - [ ] Дедуп: URL + хэш заголовка; уже виденное — из `news_items`
 - [ ] LLM-клиент: Gemini + фолбэк GitHub Models, JSON-ответ, ретраи
@@ -157,7 +165,7 @@
 | Группа | Источники | Уровень |
 |---|---|---|
 | Официальные | formula1.com, FIA, сайты 11 команд | official |
-| DE | auto motor und sport, Motorsport-Total / Formel1.de, Motorsport-Magazin, Speedweek, Blick | trusted |
+| DE | auto motor und sport, Motorsport-Total / Formel1.de, Motorsport-Magazin, Motorsport.com DE, Speedweek, Blick | trusted |
 | DE слухи | F1-Insider, Bild | rumour |
 | EN | The Race, Autosport / Motorsport.com, BBC Sport, RaceFans | trusted |
 | US | RACER, ESPN F1, The Athletic (анонсы), AP | trusted |
@@ -177,3 +185,6 @@
 
 - **2026-12-09** — первая версия по итогам обсуждения.
 - **2026-12-09** — D12: отчёт о работе агента в личку после каждого прогона.
+- **2026-12-09** — Фаза 0 сделана. `sources.yaml` → `config.json` (без YAML-зависимости, D11); добавлена
+  таблица `news_runs` (отчёты прогонов вместо `job_runs.errors`); 6 изданий без RSS — через Google News;
+  ночные отчёты беззвучные.

@@ -1,0 +1,202 @@
+{
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12).",
+  "report_mode": "every",
+  "urgent_per_day": 2,
+  "sources": [
+    {
+      "id": "formula1",
+      "name": "formula1.com",
+      "type": "rss",
+      "url": "https://www.formula1.com/en/latest/all.xml",
+      "lang": "en",
+      "tier": "official",
+      "group": "official"
+    },
+    {
+      "id": "fia",
+      "name": "FIA (пресс-релизы)",
+      "type": "rss",
+      "url": "https://www.fia.com/rss/press-release",
+      "lang": "en",
+      "tier": "official",
+      "group": "official"
+    },
+    {
+      "id": "amus",
+      "name": "auto motor und sport",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:auto-motor-und-sport.de+%22Formel+1%22+when:7d&hl=de&gl=DE&ceid=DE:de",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de",
+      "via": "google-news"
+    },
+    {
+      "id": "formel1_de",
+      "name": "Motorsport-Total / Formel1.de",
+      "type": "rss",
+      "url": "https://www.formel1.de/rss/news/feed.xml",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de"
+    },
+    {
+      "id": "motorsport_magazin",
+      "name": "Motorsport-Magazin",
+      "type": "rss",
+      "url": "https://www.motorsport-magazin.com/rss/formel1.xml",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de"
+    },
+    {
+      "id": "motorsport_de",
+      "name": "Motorsport.com DE",
+      "type": "rss",
+      "url": "https://de.motorsport.com/rss/f1/news/",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de"
+    },
+    {
+      "id": "speedweek",
+      "name": "Speedweek",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:speedweek.com+%22Formel+1%22+when:7d&hl=de&gl=DE&ceid=DE:de",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de",
+      "via": "google-news"
+    },
+    {
+      "id": "blick",
+      "name": "Blick",
+      "type": "rss",
+      "url": "https://www.blick.ch/sport/formel1/rss.xml",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "de"
+    },
+    {
+      "id": "f1_insider",
+      "name": "F1-Insider",
+      "type": "rss",
+      "url": "https://www.f1-insider.com/feed/",
+      "lang": "de",
+      "tier": "rumour",
+      "group": "de"
+    },
+    {
+      "id": "bild",
+      "name": "Bild",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:bild.de+%22Formel+1%22+when:7d&hl=de&gl=DE&ceid=DE:de",
+      "lang": "de",
+      "tier": "rumour",
+      "group": "de",
+      "via": "google-news"
+    },
+    {
+      "id": "the_race",
+      "name": "The Race",
+      "type": "rss",
+      "url": "https://www.the-race.com/feed/",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "autosport",
+      "name": "Autosport",
+      "type": "rss",
+      "url": "https://www.autosport.com/rss/f1/news/",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "motorsport_com",
+      "name": "Motorsport.com",
+      "type": "rss",
+      "url": "https://www.motorsport.com/rss/f1/news/",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "bbc",
+      "name": "BBC Sport",
+      "type": "rss",
+      "url": "https://feeds.bbci.co.uk/sport/formula1/rss.xml",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "racefans",
+      "name": "RaceFans",
+      "type": "rss",
+      "url": "https://www.racefans.net/feed/",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "planetf1",
+      "name": "PlanetF1",
+      "type": "rss",
+      "url": "https://www.planetf1.com/feed",
+      "lang": "en",
+      "tier": "signal",
+      "group": "en"
+    },
+    {
+      "id": "racer",
+      "name": "RACER",
+      "type": "rss",
+      "url": "https://racer.com/f1/feed/",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "us"
+    },
+    {
+      "id": "espn",
+      "name": "ESPN F1",
+      "type": "rss",
+      "url": "https://www.espn.com/espn/rss/f1/news",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "us"
+    },
+    {
+      "id": "athletic",
+      "name": "The Athletic",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:nytimes.com/athletic+F1+when:7d&hl=en-US&gl=US&ceid=US:en",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "us",
+      "via": "google-news"
+    },
+    {
+      "id": "ap",
+      "name": "AP",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:apnews.com+%22Formula+One%22+when:7d&hl=en-US&gl=US&ceid=US:en",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "us",
+      "via": "google-news"
+    },
+    {
+      "id": "telegraaf",
+      "name": "De Telegraaf",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:telegraaf.nl+formule+1+when:7d&hl=nl&gl=NL&ceid=NL:nl",
+      "lang": "nl",
+      "tier": "trusted",
+      "group": "nl",
+      "via": "google-news"
+    }
+  ]
+}

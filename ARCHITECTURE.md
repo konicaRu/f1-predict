@@ -72,7 +72,7 @@ f1_predict/
 │                           `prediction_reminders` (0032 — баннеры-напоминания в день дедлайна) →
 │                           RLS-фикс predictions (0033 — дедлайн и для нового race_id, is_member
 │                           в чтении после дедлайна и в predicted_user_ids) → правка результата
-│                           не делает демо-гонку зачётной (0034)
+│                           не делает демо-гонку зачётной (0034) → таблицы news-digest (0035)
 ├── supabase/functions/   — Edge Functions (Deno)
 │   ├── admin-notify/        — приём событий от Postgres-триггеров (`pg_net`) И от фронта напрямую
 │   │                          (`event_type: 'pool_change'` из АдминPool — только с токеном админа); тексты
@@ -106,8 +106,9 @@ f1_predict/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
     ├── keepalive.yml         — 2×/день, реальный RPC против Supabase (free-tier не засыпает);
     │                          упал → прямая тревога в Telegram (`if: failure()`)
-    └── telegram-notify.yml    — cron: raceweek/deadline/remind/autoresults/results/adminflush;
-                               упал → прямая тревога в Telegram (`if: failure()`)
+    ├── telegram-notify.yml    — cron: raceweek/deadline/remind/autoresults/results/adminflush;
+    │                          упал → прямая тревога в Telegram (`if: failure()`)
+    └── news-digest.yml         — под-проект news-digest: collect каждые 3 ч, digest пт 10:17 МСК
 ```
 
 ## Roadmap (фазы)
@@ -230,6 +231,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
   (`db.ts`) из-за нестабильной сети РФ↔Supabase.
 
 ## Автоматика (GitHub Actions)
+- `news-digest.yml` — под-проект `news-digest/` (дайджест новостей Ф1): `collect` каждые 3 ч (`:17`),
+  `digest` пт 10:17 МСК; отчёт о прогоне в личку админа. Таблицы `news_items`/`news_stories`/`news_runs`
+  (0035, служебные: RLS без политик). В `job_runs` пишет `news:<mode>` только пульс/падение. Подробно —
+  `news-digest/ARCHITECTURE.md`.
 - `deploy.yml` — push в `main` собирает Vite и публикует на GitHub Pages.
 - `keepalive.yml` — 2×/день дёргает RPC `keepalive_ping()` (SECURITY DEFINER, реальный UPDATE в
   обход RLS). Обычный `select` под RLS не считался активностью для Supabase — инцидент 2026-07-14
@@ -303,6 +308,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+### 2026-12-09 (news-digest: Фаза 0 — каркас)
+- Миграция 0035 (`news_items`, `news_stories`, `news_runs`) + тест `scripts/db/news_digest.test.js`;
+  `news-digest/` — `run.js`, `lib.js`, `config.json` (21 издание), отчёт о прогоне; workflow `news-digest.yml`.
+
 ### 2026-12-09 (новый под-проект `news-digest/`)
 - Папка `news-digest/` с планом бота-дайджеста новостей Ф1 (журналы DE/EN/US, сайты и Instagram
   команд и пилотов, Bluesky, Telegram → саммари с меткой достоверности в Telegram). Кода пока нет;

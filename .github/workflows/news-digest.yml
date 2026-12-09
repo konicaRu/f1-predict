@@ -1,0 +1,76 @@
+name: news-digest
+# Дайджест новостей Ф1 (план — news-digest/PLAN.md). Расписание в UTC, МСК = UTC+3.
+# Минута :17 — не совпадает с другими кронами проекта (:05, :23): из двух кронов на одну минуту
+# GitHub не раз запускал только один (2026-09-23, 2026-12-02/03).
+on:
+  schedule:
+    - cron: '17 */3 * * *'  # каждые 3 ч — collect (сбор + срочное + отчёт о прогоне)
+    - cron: '17 7 * * 5'    # пятница 10:17 МСК — digest (дайджест недели)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Режим'
+        required: true
+        type: choice
+        options: [collect, digest]
+
+permissions:
+  contents: read
+  models: read  # фолбэк-нейросеть GitHub Models через встроенный GITHUB_TOKEN (Фаза 1)
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Определить режим
+        id: mode
+        # Входные значения — через env, а не подстановкой ${{ }} в текст скрипта (защита от shell-инъекции).
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -n "$INPUT_MODE" ]; then
+            echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+          else
+            case "$SCHEDULE" in
+              '17 */3 * * *') echo "mode=collect" >> "$GITHUB_OUTPUT" ;;
+              '17 7 * * 5') echo "mode=digest" >> "$GITHUB_OUTPUT" ;;
+              *) echo "ERR неизвестное расписание: $SCHEDULE"; exit 1 ;;
+            esac
+          fi
+      - name: Установить зависимости
+        run: npm ci --prefix news-digest
+      - name: Тесты
+        run: npm test --prefix news-digest
+      - name: Прогон
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: node news-digest/run.js "$MODE"
+      # Прямая тревога, минуя Supabase (как в telegram-notify.yml): если упала сама БД, отчёт о
+      # прогоне не дойдёт, а это сообщение — дойдёт. Тихие часы 23:00-10:00 МСК — молчим.
+      - name: Тревога владельцу, если прогон упал
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          h=$(TZ=Europe/Moscow date +%H)
+          if [ "$h" -ge 23 ] || [ "$h" -lt 10 ]; then
+            echo "Тихие часы (МСК ${h}:xx) — не будим"
+            exit 0
+          fi
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_ADMIN_CHAT_ID}" \
+            --data-urlencode "text=🚨 news-digest (${MODE:-?}) в GitHub Actions упал. Лог: ${RUN_URL}"

@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { formatReport, shouldSendReport, isQuietHours, fmtMsk } = require('./report');
+
+const started = new Date('2026-12-09T09:17:00Z'); // 12:17 МСК
+const finished = new Date('2026-12-09T09:17:48Z');
+
+test('fmtMsk: UTC+3 и русский месяц', () => {
+  assert.equal(fmtMsk(started), '09 дек 12:17');
+  assert.equal(fmtMsk(new Date('2026-12-31T22:30:00Z')), '01 янв 01:30');
+});
+
+test('полный отчёт: источники, ошибки, счётчики, нейросеть', () => {
+  const text = formatReport({
+    mode: 'collect',
+    startedAt: started,
+    finishedAt: finished,
+    sources: [
+      { name: 'BBC', status: 'ok', type: 'rss' },
+      { name: 'Speedweek', status: 'error', error: 'HTTP 403', errorStreak: 1, type: 'rss' },
+      { name: 'Bild', status: 'error', error: 'таймаут', errorStreak: 3, type: 'rss' },
+      { name: 'Blick', status: 'empty', type: 'rss' },
+      { name: 'IG McLaren', status: 'pending', type: 'instagram' },
+    ],
+    counts: { fresh: 63, duplicates: 41, news: 9, storiesNew: 2, storiesUpdated: 3, labels: { confirmed: 1, trusted: 2, rumour: 2 }, sent: 1 },
+    llm: { primary: 6, fallback: 0, images: 2 },
+  });
+  const lines = text.split('\n');
+  assert.equal(lines[0], '🛠 Прогон news:collect · 09 дек 12:17 МСК · 48 с');
+  assert.ok(text.includes('Источники: 4 опрошено · ✅ 1 · ⚠️ 1 пусто · ❌ 2 ошибка'));
+  assert.ok(text.includes('  ❌ Speedweek — HTTP 403\n'));
+  assert.ok(text.includes('  ❌ Bild — таймаут · ❗ сломан 3 прогонов подряд'));
+  assert.ok(text.includes('  ⚠️ Blick — 0 записей'));
+  assert.ok(text.includes('⏸ 1 источников ждут сборщика (instagram)'));
+  assert.ok(text.includes('Записи: 63 новых · 41 дублей отброшено · 9 признаны новостями'));
+  assert.ok(text.includes('метки: 🟢1 🟡2 🟠2 🔴0'));
+  assert.ok(text.includes('Отправлено: 1 срочных'));
+  assert.ok(text.includes('Нейросеть: Gemini 6 запросов · фолбэк 0 · картинки 2'));
+});
+
+test('падение прогона видно второй строкой', () => {
+  const text = formatReport({ mode: 'digest', startedAt: started, finishedAt: finished, sources: [], fatal: 'БД недоступна' });
+  assert.equal(text.split('\n')[1], '💥 Прогон упал: БД недоступна');
+});
+
+test('режим errors: молчим, когда всё хорошо; шлём при ошибке, пустом источнике или падении', () => {
+  const base = { mode: 'collect', startedAt: started, finishedAt: finished };
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'ok' }] }), false);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'error' }] }), true);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'empty' }] }), true);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [], fatal: 'x' }), true);
+  assert.equal(shouldSendReport('every', { ...base, sources: [{ status: 'ok' }] }), true);
+});
+
+test('тихие часы 23:00-10:00 МСК', () => {
+  assert.equal(isQuietHours(new Date('2026-12-09T19:59:00Z')), false); // 22:59 МСК
+  assert.equal(isQuietHours(new Date('2026-12-09T20:00:00Z')), true); // 23:00
+  assert.equal(isQuietHours(new Date('2026-12-09T03:17:00Z')), true); // 06:17
+  assert.equal(isQuietHours(new Date('2026-12-09T07:00:00Z')), false); // 10:00
+});

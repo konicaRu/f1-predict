@@ -1,0 +1,15 @@
+{
+  "name": "f1-news-digest",
+  "private": true,
+  "description": "Дайджест новостей Ф1: сбор, склейка историй, метка достоверности, саммари в Telegram. План — PLAN.md.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test",
+    "collect": "node run.js collect",
+    "digest": "node run.js digest"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "pg": "^8.22.0"
+  }
+}
