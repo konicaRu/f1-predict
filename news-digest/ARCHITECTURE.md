@@ -41,6 +41,9 @@ flowchart LR
   T --> L[Метка достоверности<br/>чистый код]
   L --> S[Саммари RU<br/>LLM]
   S --> P[Telegram]
+  C -. счётчики и ошибки .-> R[Отчёт о прогоне<br/>в личку]
+  T -.-> R
+  P -.-> R
   DB[(Supabase<br/>news_items<br/>news_stories)] <--> D
   DB <--> T
   DB <--> P
@@ -58,6 +61,7 @@ flowchart LR
 | `pipeline/label.js` | метка достоверности по правилам `PLAN.md` — чистая функция, покрыта тестами |
 | `pipeline/summary.js` | саммари истории на русском |
 | `publish/telegram.js` | срочные сообщения, пятничный дайджест, сообщения о смене метки |
+| `publish/report.js` | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
 | `run.js` | точка входа: `node run.js collect` / `node run.js digest` |
 
 ## Общий формат записи
@@ -90,7 +94,8 @@ RLS включён, политик для `anon`/`authenticated` нет: дос�
 - `17 7 * * 5` — `digest`: дайджест недели, пятница 10:17 МСК.
 - `workflow_dispatch` — ручной запуск любого режима.
 
-Каждый прогон → строка в `job_runs` (`news:collect`, `news:digest`).
+Каждый прогон → строка в `job_runs` (`news:collect`, `news:digest`) и отчёт о прогоне в личку
+(режим `every` / `daily` / `errors`, см. `PLAN.md`).
 
 ## Секреты
 
