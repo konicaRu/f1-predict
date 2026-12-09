@@ -387,6 +387,15 @@
       "lang": "ru",
       "tier": "rumour",
       "group": "telegram"
+    },
+    {
+      "id": "rosberg_yt",
+      "name": "Нико Росберг (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCtLZ6qQgB-EwQy5HWIo3X-w",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "youtube"
     }
   ]
 }
