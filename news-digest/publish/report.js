@@ -17,6 +17,17 @@ function isQuietHours(date) {
   return h >= 23 || h < 10;
 }
 
+// Сколько прогонов подряд (включая текущий) источник падал. previous — отчёты прошлых прогонов, новые первыми.
+function errorStreak(sourceId, previous) {
+  let n = 1;
+  for (const rep of previous) {
+    const s = (rep.sources || []).find((x) => x.id === sourceId);
+    if (!s || s.status !== 'error') break;
+    n++;
+  }
+  return n;
+}
+
 function hasProblems(report) {
   return Boolean(report.fatal) || report.sources.some((s) => s.status === 'error' || s.status === 'empty');
 }
@@ -52,16 +63,26 @@ function formatReport(report) {
   }
 
   if (counts) {
-    lines.push(`Записи: ${counts.fresh} новых · ${counts.duplicates} дублей отброшено · ${counts.news} признаны новостями`);
-    const l = counts.labels || {};
-    lines.push(
-      `Истории: ${counts.storiesNew} новых · ${counts.storiesUpdated} обновлено · метки: 🟢${l.confirmed || 0} 🟡${l.trusted || 0} 🟠${l.rumour || 0} 🔴${l.denied || 0}`,
-    );
-    lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'в дайджесте' : 'срочных'}`);
+    // Части появляются по мере готовности конвейера: сбор (Фаза 1, шаги 1–2) → отбор → истории → отправка.
+    if (counts.fresh !== undefined) {
+      const parts = [`${counts.fresh} новых`, `${counts.duplicates} дублей отброшено`];
+      if (counts.old) parts.push(`${counts.old} старше ${counts.maxAgeDays} дн`);
+      if (counts.news !== undefined) parts.push(`${counts.news} признаны новостями`);
+      lines.push(`Записи: ${parts.join(' · ')}`);
+    }
+    const fresh = sources.filter((s) => s.fresh > 0).sort((a, b) => b.fresh - a.fresh);
+    if (fresh.length) lines.push(`Новые по источникам: ${fresh.map((s) => `${s.name} ${s.fresh}`).join(' · ')}`);
+    if (counts.storiesNew !== undefined) {
+      const l = counts.labels || {};
+      lines.push(
+        `Истории: ${counts.storiesNew} новых · ${counts.storiesUpdated} обновлено · метки: 🟢${l.confirmed || 0} 🟡${l.trusted || 0} 🟠${l.rumour || 0} 🔴${l.denied || 0}`,
+      );
+    }
+    if (counts.sent !== undefined) lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'в дайджесте' : 'срочных'}`);
   }
   if (llm) lines.push(`Нейросеть: Gemini ${llm.primary} запросов · фолбэк ${llm.fallback} · картинки ${llm.images}`);
   for (const n of notes) lines.push(`ℹ️ ${n}`);
   return lines.join('\n');
 }
 
-module.exports = { formatReport, shouldSendReport, hasProblems, isQuietHours, fmtMsk, BROKEN_STREAK };
+module.exports = { formatReport, shouldSendReport, hasProblems, isQuietHours, errorStreak, fmtMsk, BROKEN_STREAK };

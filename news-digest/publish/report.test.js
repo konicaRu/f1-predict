@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatReport, shouldSendReport, isQuietHours, fmtMsk } = require('./report');
+const { formatReport, shouldSendReport, isQuietHours, errorStreak, fmtMsk } = require('./report');
 
 const started = new Date('2026-12-09T09:17:00Z'); // 12:17 МСК
 const finished = new Date('2026-12-09T09:17:48Z');
@@ -57,4 +57,34 @@ test('тихие часы 23:00-10:00 МСК', () => {
   assert.equal(isQuietHours(new Date('2026-12-09T20:00:00Z')), true); // 23:00
   assert.equal(isQuietHours(new Date('2026-12-09T03:17:00Z')), true); // 06:17
   assert.equal(isQuietHours(new Date('2026-12-09T07:00:00Z')), false); // 10:00
+});
+
+test('отчёт сбора без нейросети: только записи и новые по источникам', () => {
+  const text = formatReport({
+    mode: 'collect',
+    startedAt: started,
+    finishedAt: finished,
+    sources: [
+      { id: 'bbc', name: 'BBC', status: 'ok', fresh: 2 },
+      { id: 'race', name: 'The Race', status: 'ok', fresh: 5 },
+      { id: 'blick', name: 'Blick', status: 'ok', fresh: 0 },
+    ],
+    counts: { fresh: 7, duplicates: 3, old: 40, maxAgeDays: 3 },
+  });
+  assert.ok(text.includes('Записи: 7 новых · 3 дублей отброшено · 40 старше 3 дн'));
+  assert.ok(text.includes('Новые по источникам: The Race 5 · BBC 2'));
+  assert.ok(!text.includes('Истории'));
+  assert.ok(!text.includes('Отправлено'));
+});
+
+test('errorStreak: считает подряд идущие падения, обрывается на успехе', () => {
+  const prev = [
+    { sources: [{ id: 'x', status: 'error' }] },
+    { sources: [{ id: 'x', status: 'error' }] },
+    { sources: [{ id: 'x', status: 'ok' }] },
+    { sources: [{ id: 'x', status: 'error' }] },
+  ];
+  assert.equal(errorStreak('x', prev), 3);
+  assert.equal(errorStreak('y', prev), 1);
+  assert.equal(errorStreak('x', []), 1);
 });

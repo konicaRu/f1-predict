@@ -308,6 +308,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+### 2026-12-09 (news-digest: сборщик RSS и дедуп)
+- `news-digest/collectors/rss.js`, `pipeline/dedup.js`: 21 издание → `news_items`; запись в БД по очереди,
+  `query_timeout` 30 с. Подробно — `news-digest/MEMORY.md`.
+
 ### 2026-12-09 (news-digest: Фаза 0 — каркас)
 - Миграция 0035 (`news_items`, `news_stories`, `news_runs`) + тест `scripts/db/news_digest.test.js`;
   `news-digest/` — `run.js`, `lib.js`, `config.json` (21 издание), отчёт о прогоне; workflow `news-digest.yml`.

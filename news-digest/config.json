@@ -1,7 +1,8 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News).",
   "report_mode": "every",
   "urgent_per_day": 2,
+  "max_age_days": 3,
   "sources": [
     {
       "id": "formula1",
