@@ -4,7 +4,7 @@ name: news-digest
 # GitHub не раз запускал только один (2026-09-23, 2026-12-02/03).
 on:
   schedule:
-    - cron: '17 */3 * * *'  # каждые 3 ч — collect (сбор + срочное + отчёт о прогоне)
+    - cron: '17 6,12,18 * * *'  # 09:17, 15:17, 21:17 МСК — collect (сбор + срочное + отчёт о прогоне)
     - cron: '17 7 * * 5'    # пятница 10:17 МСК — digest (дайджест недели)
   workflow_dispatch:
     inputs:
@@ -38,7 +38,7 @@ jobs:
             echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
           else
             case "$SCHEDULE" in
-              '17 */3 * * *') echo "mode=collect" >> "$GITHUB_OUTPUT" ;;
+              '17 6,12,18 * * *') echo "mode=collect" >> "$GITHUB_OUTPUT" ;;
               '17 7 * * 5') echo "mode=digest" >> "$GITHUB_OUTPUT" ;;
               *) echo "ERR неизвестное расписание: $SCHEDULE"; exit 1 ;;
             esac
