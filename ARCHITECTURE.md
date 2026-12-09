@@ -100,6 +100,8 @@ f1_predict/
 │   │                                  шрифты URW base35 с кириллицей
 │   ├── export/                       — бэкап в Google Sheets
 │   └── dev/                            — разовые dev-бутстрап скрипты
+├── news-digest/          — под-проект «дайджест новостей Ф1» (2026-12-09: только план). Свои
+│                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
     ├── keepalive.yml         — 2×/день, реальный RPC против Supabase (free-tier не засыпает);
@@ -301,6 +303,11 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+### 2026-12-09 (новый под-проект `news-digest/`)
+- Папка `news-digest/` с планом бота-дайджеста новостей Ф1 (журналы DE/EN/US, сайты и Instagram
+  команд и пилотов, Bluesky, Telegram → саммари с меткой достоверности в Telegram). Кода пока нет;
+  устройство — `news-digest/ARCHITECTURE.md`, план — `news-digest/PLAN.md`.
+
 ### 2026-11-19 (повторная проверка дедлайна перед отправкой в `deadline()`)
 - `scripts/telegram/notify.js`: `deadline()` передаёт в `send` транспорт `{ beforeSend }`, который
   перед самой отправкой (после загрузки данных и рендера PNG) сверяет `deadline_utc` с текущим

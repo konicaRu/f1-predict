@@ -550,6 +550,7 @@ f1-predict/
 │   ├── ai-player/           GridBot: прогноз + объяснение в Telegram
 │   ├── telegram/            напоминания и итоги в чат
 │   └── export/               бэкап в Google Sheets
+├── news-digest/          бот-дайджест новостей Ф1 (план, в разработке)
 ├── .github/workflows/    deploy · keepalive · telegram-notify
 └── docs/
     ├── plan.md            единый источник правды: решения, БД, дизайн, roadmap
@@ -563,4 +564,5 @@ f1-predict/
 - [`docs/constitution.md`](docs/constitution.md) — незыблемые принципы (RLS-first, UTC/МСК, cloud-direct, секреты, YAGNI)
 - [`CLAUDE.md`](CLAUDE.md) — инструкции для агента, работающего в этом репозитории
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — карта проекта и changelog по фазам
+- [`news-digest/`](news-digest/README.md) — под-проект: дайджест новостей Ф1 из прессы и соцсетей с меткой достоверности (план, архитектура, журнал — внутри папки)
 - [`architecture-map.html`](architecture-map.html) / [`architecture-map.json`](architecture-map.json) — визуальный + машиночитаемый снимок архитектуры (для агента перед новой фичей)
