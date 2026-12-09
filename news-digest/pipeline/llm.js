@@ -21,8 +21,14 @@ async function postJson(url, headers, body, fetchImpl) {
       signal: ac.signal,
     });
     const text = await res.text();
-    if (!res.ok) throw new LlmError(`HTTP ${res.status}: ${text.replace(/\s+/g, ' ').slice(0, 160)}`);
-    return JSON.parse(text);
+    const snippet = text.replace(/\s+/g, ' ').slice(0, 160);
+    if (!res.ok) throw new LlmError(`HTTP ${res.status}: ${snippet}`);
+    try {
+      return JSON.parse(text);
+    } catch {
+      // Живьём 2026-12-09: GitHub Models вернул 200 и тело «OK» — показываем, что пришло на самом деле.
+      throw new LlmError(`ответ не JSON (HTTP ${res.status}, ${res.headers?.get?.('content-type') || '?'}): ${snippet}`);
+    }
   } catch (e) {
     if (e instanceof LlmError) throw e;
     throw new LlmError(e.name === 'AbortError' ? 'таймаут' : `сеть: ${e.cause?.code || e.message}`);
@@ -56,7 +62,7 @@ async function callGemini(model, prompt, { apiKey, fetchImpl }) {
 async function callGithubModels(model, prompt, { token, fetchImpl }) {
   const data = await postJson(
     GH_MODELS_URL,
-    { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
     { model, messages: [{ role: 'user', content: prompt }], temperature: 0.2, response_format: { type: 'json_object' } },
     fetchImpl,
   );
@@ -66,7 +72,8 @@ async function callGithubModels(model, prompt, { token, fetchImpl }) {
 // chain: ['gemini:gemini-3.5-flash-lite', 'gemini:gemini-3.1-flash-lite', 'github:openai/gpt-4.1-mini']
 // Первое звено — «основное», остальные — фолбэк (для счётчиков отчёта).
 function createLlm({ geminiKey, githubToken, fetchImpl = fetch }) {
-  const stats = { primary: 0, fallback: 0, failed: 0, errors: [] };
+  // fallbackReasons: «модель: причина» → сколько раз из-за неё ушли к следующему звену (для отчёта).
+  const stats = { primary: 0, fallback: 0, failed: 0, errors: [], fallbackReasons: {} };
 
   async function ask(chain, prompt) {
     const errs = [];
@@ -82,10 +89,12 @@ function createLlm({ geminiKey, githubToken, fetchImpl = fetch }) {
           out = await callGithubModels(model, prompt, { token: githubToken, fetchImpl });
         } else throw new LlmError(`неизвестный провайдер ${provider}`);
         i === 0 ? stats.primary++ : stats.fallback++;
+        for (const e of errs) stats.fallbackReasons[e] = (stats.fallbackReasons[e] || 0) + 1;
         return out;
       } catch (e) {
         if (!(e instanceof LlmError)) throw e;
-        errs.push(`${model}: ${e.message}`);
+        // Тело ошибки сокращаем до сути: у Gemini 429 — длинный JSON, хватает начала.
+        errs.push(`${model}: ${e.message.slice(0, 120)}`);
       }
     }
     stats.failed++;

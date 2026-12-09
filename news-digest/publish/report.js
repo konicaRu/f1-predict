@@ -87,6 +87,7 @@ function formatReport(report) {
   if (llm && llm.primary + llm.fallback + llm.failed > 0) {
     lines.push(`Нейросеть: ${llm.primary + llm.fallback} запросов · фолбэк ${llm.fallback} · сбоев ${llm.failed}`);
     for (const e of llm.errors || []) lines.push(`  ❌ ${e.slice(0, 300)}`);
+    for (const [why, n] of Object.entries(llm.fallbackReasons || {})) lines.push(`  ↪️ фолбэк ×${n}: ${why}`);
   }
   for (const n of notes) lines.push(`ℹ️ ${n}`);
   return lines.join('\n');
