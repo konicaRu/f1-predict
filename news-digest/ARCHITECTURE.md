@@ -1,7 +1,8 @@
 # ARCHITECTURE — F1 News Digest
 
-> Целевое устройство. Статус каждой части — в `PLAN.md`. Сделано (2026-12-09): каркас — таблицы,
-> `run.js`, отчёт о прогоне, workflow; сборщик RSS и дедуп. Нейросети пока нет.
+> Устройство агента. ✅ — работает, без отметки — запланировано; статус по фазам — в `PLAN.md`.
+> Состояние на 2026-12-09: сборщики `rss` и `telegram`, дедуп, нейросеть (отбор, истории, саммари),
+> метки, срочное, дайджест, отчёт о прогоне; 40 источников.
 > Общая архитектура проекта — `../ARCHITECTURE.md`.
 
 ## Назначение
@@ -27,11 +28,11 @@
 ```mermaid
 flowchart LR
   subgraph C[Сборщики]
-    RSS[rss<br/>журналы, сайты команд]
-    TG[telegram<br/>t.me/s/канал]
+    RSS[rss ✅<br/>журналы, таблоиды,<br/>Google News, YouTube]
+    TG[telegram ✅<br/>t.me/s/канал]
     BS[bluesky]
     IG[instagram<br/>Business Discovery]
-    RD[reddit<br/>signal]
+    TW[twitch<br/>клипы, signal]
   end
   C --> N[Нормализация<br/>общий формат]
   N --> D[Дедуп<br/>URL + хэш]
@@ -54,7 +55,7 @@ flowchart LR
 
 | Путь | Что делает |
 |---|---|
-| `config.json` ✅ | `report_mode`, `urgent_per_day` и источники: `id, name, type, url, lang, tier, group[, via]` |
+| `config.json` ✅ | настройки (`report_mode`, `urgent_per_day`, `urgent_importance`, `urgent_max_age_hours`, `max_age_days`, `digest_size`, `triage`), цепочки моделей `llm.triage` / `llm.summary` и источники: `id, name, type, lang, tier, group` + `url` (rss) или `channel` (telegram), `[via, publisher]` |
 | `lib.js` ✅ | БД с ретраем обрывов, пульс `job_runs`, отправка в Telegram (`silent` — ночью) |
 | `collectors/<type>.js` | забирает свежие записи источника, возвращает массив в общем формате; сбой одного источника не роняет прогон |
 | `collectors/rss.js` ✅ | RSS 2.0 / Atom без зависимостей; чистит HTML/CDATA/сущности; Google News — снимает « - Издание»; YouTube — описание из `media:description`; один повтор на сбой |
@@ -66,7 +67,23 @@ flowchart LR
 | `pipeline/summary.js` ✅ | заголовок и саммари истории на русском — только для отправляемых |
 | `publish/news.js` ✅ | срочное, смена метки, дайджест; Telegram HTML, источники — кликабельные названия |
 | `publish/report.js` ✅ | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
-| `run.js` ✅ | точка входа: `node run.js collect\|digest [--dry-run]`; реестр `COLLECTORS` по типу источника (пока пуст) |
+| `run.js` ✅ | точка входа: `node run.js collect\|digest\|llmcheck [--dry-run]`; реестр `COLLECTORS = { rss, telegram }` по `type` источника |
+
+## Источники (40, `config.json`)
+
+| Группа (`group`) | Сборщик | Источники | `tier` |
+|---|---|---|---|
+| `official` | rss | formula1.com, FIA | official |
+| `de` | rss / Google News | AMuS, Motorsport-Total, Motorsport-Magazin, Motorsport.com DE, Speedweek, Blick, F1-Insider, Bild | trusted / rumour |
+| `en`, `us`, `nl` | rss / Google News | The Race, Autosport, Motorsport.com, BBC, RaceFans, PlanetF1 (signal), RACER, ESPN, The Athletic, AP, De Telegraaf | trusted |
+| `tabloid` | rss / Google News | Daily Mail, The Sun (поиск по заголовкам), Express | rumour |
+| `youtube` | rss (Atom канала) | F1, Ferrari, Red Bull, Mercedes, Aston Martin, Racing Bulls, Haas; Норрис, Леклер, Хэмилтон, Сайнс | official |
+| | | Росберг (экс-пилот) | trusted |
+| `telegram` | telegram | Simply Formula, F1 Insider, Formula1 (фан), SMRaces | rumour |
+
+`publisher` склеивает разные ленты одного издателя (Motorsport Network: Autosport, Motorsport.com, .de,
+Formel1.de) — для метки они не считаются независимыми. Не подключены: X, Facebook (D3), Reddit (закрыт,
+ключи по ручному одобрению). Ждут владельца: Twitch (2FA), Instagram (настройка Meta).
 
 ## Общий формат записи
 
@@ -75,7 +92,7 @@ flowchart LR
 // tier: 'official' | 'trusted' | 'rumour' | 'signal'
 ```
 
-## Схема БД (черновик)
+## Схема БД
 
 ```sql
 news_items   -- сырые записи из источников (схема — supabase/migrations/0035_news_digest.sql)
@@ -91,6 +108,7 @@ news_items   -- + title_hash (дедуп перепечаток)
 
 news_runs    -- отчёт о прогоне (D12)
   id, mode collect|digest, started_at, finished_at, ok, report jsonb
+  -- llmcheck в news_runs не пишется (check на mode)
 ```
 
 Почему `news_runs`, а не `job_runs.errors`: сторож шлёт тревогу на каждую строку `errors[]`;
@@ -136,9 +154,13 @@ RLS включён, политик для `anon`/`authenticated` нет: дос�
 
 - X/Twitter и Facebook не читаются (решение D3 в `PLAN.md`).
 - Instagram видит только профессиональные аккаунты.
-- 7 изданий читаются через RSS-поиск Google News по сайту (ссылки ведут через переадресацию Google):
-  6 без своего RSS (AMuS, Speedweek, Bild, The Athletic, AP, De Telegraaf) и RaceFans — его RSS
-  отвечает 403 на запросы с серверов GitHub (с ПК — 200).
+- 9 изданий читаются через RSS-поиск Google News по сайту (ссылки ведут через переадресацию Google):
+  без своего RSS — AMuS, Speedweek, Bild, The Athletic, AP, De Telegraaf, The Sun, Express; RaceFans —
+  его RSS отвечает 403 на запросы с серверов GitHub (с ПК — 200).
+- Telegram: только публичные каналы с веб-превью; посты без текста (фото/видео) пропускаются до vision.
+- YouTube: в межсезонье почти одно закулисье — нейросеть отсеивает как «не новость».
+- Нейросеть — только Gemini (3.5 Flash-Lite → 3.1 Flash-Lite для отбора; 3.5 Flash → … для саммари);
+  503 «high demand» у Google бывает — уходит в следующую модель, причина видна в отчёте.
 - С ПК разработчика сеть до сайтов и Supabase нестабильна; надёжность сбора оценивать по прогонам из Actions.
 - Платные статьи — только анонс; саммари своими словами + ссылка, без перепечатки.
 - Из Linux-песочницы api.telegram.org недоступен — проверка отправки только через Actions или ПК.
