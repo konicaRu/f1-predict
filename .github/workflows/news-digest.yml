@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: read
-  models: read  # фолбэк-нейросеть GitHub Models через встроенный GITHUB_TOKEN (Фаза 1)
+  models: read  # GitHub Models через GITHUB_TOKEN — провайдер есть, но из цепочек убран 2026-12-09 (отвечает «OK»)
 
 jobs:
   run:

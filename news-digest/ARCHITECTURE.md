@@ -59,7 +59,7 @@ flowchart LR
 | `collectors/<type>.js` | забирает свежие записи источника, возвращает массив в общем формате; сбой одного источника не роняет прогон |
 | `collectors/rss.js` ✅ | RSS 2.0 / Atom без зависимостей; чистит HTML/CDATA/сущности; Google News — снимает « - Издание»; один повтор на сбой |
 | `pipeline/dedup.js` ✅ | отсекает старое (`max_age_days`) и виденное (URL без трекинга, хэш заголовка за 7 дней), пишет `news_items` |
-| `pipeline/llm.js` ✅ | цепочка моделей «провайдер:модель» из `config.llm` (Gemini → другая Gemini → GitHub Models); JSON; счётчики для отчёта |
+| `pipeline/llm.js` ✅ | цепочка моделей «провайдер:модель» из `config.llm` — три модели Gemini; провайдер `github:` есть, но в цепочках не используется (GitHub Models отвечает «OK»); JSON; счётчики и причины фолбэка для отчёта |
 | `pipeline/triage.js` ✅ | пачкой по 40: новость/нет, к какой истории (существующей за 7 дней или новой), важность 1–5, опровержение, «ссылается на»; затем пересчёт меток затронутых историй |
 | `pipeline/label.js` ✅ | метка по правилам `PLAN.md` — чистая функция; независимость по `publisher` |
 | `pipeline/summary.js` ✅ | заголовок и саммари истории на русском — только для отправляемых |
@@ -115,7 +115,7 @@ RLS включён, политик для `anon`/`authenticated` нет: дос�
 | `SUPABASE_DB_URL` | ✅ | БД |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | ✅ | отправка в личку |
 | `GEMINI_API_KEY` | ✅ | LLM и vision |
-| `GITHUB_TOKEN` | ✅ (встроенный) | фолбэк GitHub Models, `permissions: models: read` |
+| `GITHUB_TOKEN` | ✅ (встроенный) | GitHub Models — сейчас не используется (см. `PLAN.md` D2) |
 | `META_IG_TOKEN`, `META_IG_USER_ID` | ❌ фаза 3 | Instagram Business Discovery |
 
 ## Порядок прогона collect
