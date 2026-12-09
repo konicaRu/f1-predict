@@ -308,6 +308,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+### 2026-12-09 (news-digest: нейросеть, метки, отправка)
+- Отбор и склейка историй (Gemini 3.5 Flash-Lite, фолбэк — другая Gemini → GitHub Models), метки
+  достоверности кодом, срочное/смена метки/дайджест в личку админа (Telegram HTML), режим `llmcheck`.
+
 ### 2026-12-09 (news-digest: сборщик RSS и дедуп)
 - `news-digest/collectors/rss.js`, `pipeline/dedup.js`: 21 издание → `news_items`; запись в БД по очереди,
   `query_timeout` 30 с. Подробно — `news-digest/MEMORY.md`.

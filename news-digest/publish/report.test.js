@@ -23,7 +23,7 @@ test('полный отчёт: источники, ошибки, счётчик�
       { name: 'IG McLaren', status: 'pending', type: 'instagram' },
     ],
     counts: { fresh: 63, duplicates: 41, news: 9, storiesNew: 2, storiesUpdated: 3, labels: { confirmed: 1, trusted: 2, rumour: 2 }, sent: 1 },
-    llm: { primary: 6, fallback: 0, images: 2 },
+    llm: { primary: 5, fallback: 1, failed: 1, errors: ['gemini-3.5-flash: HTTP 429'] },
   });
   const lines = text.split('\n');
   assert.equal(lines[0], '🛠 Прогон news:collect · 09 дек 12:17 МСК · 48 с');
@@ -35,7 +35,7 @@ test('полный отчёт: источники, ошибки, счётчик�
   assert.ok(text.includes('Записи: 63 новых · 41 дублей отброшено · 9 признаны новостями'));
   assert.ok(text.includes('метки: 🟢1 🟡2 🟠2 🔴0'));
   assert.ok(text.includes('Отправлено: 1 срочных'));
-  assert.ok(text.includes('Нейросеть: Gemini 6 запросов · фолбэк 0 · картинки 2'));
+  assert.ok(text.includes('Нейросеть: 6 запросов · фолбэк 1 · сбоев 1\n  ❌ gemini-3.5-flash: HTTP 429'));
 });
 
 test('падение прогона видно второй строкой', () => {

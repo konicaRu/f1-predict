@@ -83,9 +83,9 @@ async function recordRun(job, ok, errors = []) {
   }
 }
 
-// Простой текст без parse_mode — в заголовках новостей полно символов, ломающих Markdown.
+// По умолчанию простой текст (отчёт); html: true — Telegram HTML (новости, текст экранирует вызывающий).
 // Сетевой сбой — до 3 попыток; ответ Telegram с ошибкой (4xx) не повторяем.
-async function sendTelegram(text, { chatId = readEnv('TELEGRAM_ADMIN_CHAT_ID'), silent = false } = {}) {
+async function sendTelegram(text, { chatId = readEnv('TELEGRAM_ADMIN_CHAT_ID'), silent = false, html = false } = {}) {
   const token = readEnv('TELEGRAM_BOT_TOKEN');
   for (let a = 1; ; a++) {
     let res;
@@ -93,7 +93,13 @@ async function sendTelegram(text, { chatId = readEnv('TELEGRAM_ADMIN_CHAT_ID'), 
       res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 4096), disable_web_page_preview: true, disable_notification: silent }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: text.slice(0, 4096),
+          disable_web_page_preview: true,
+          disable_notification: silent,
+          ...(html ? { parse_mode: 'HTML' } : {}),
+        }),
       });
     } catch (e) {
       if (a >= 3) throw e;
@@ -105,4 +111,13 @@ async function sendTelegram(text, { chatId = readEnv('TELEGRAM_ADMIN_CHAT_ID'), 
   }
 }
 
-module.exports = { readEnv, q, close, recordRun, sendTelegram };
+// Необязательная переменная: null, если не задана (GITHUB_TOKEN есть только в Actions).
+function optEnv(key) {
+  try {
+    return readEnv(key);
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { readEnv, optEnv, q, close, recordRun, sendTelegram };

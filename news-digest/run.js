@@ -1,10 +1,14 @@
-// Точка входа news-digest: node run.js collect|digest [--dry-run]
-//   collect — обход источников → дедуп → news_items (дальше в Фазе 1: отбор, метки, срочное) → отчёт
-//   digest  — дайджест недели (Фаза 1)
-//   --dry-run — без БД и Telegram, отчёт печатается в консоль
+// Точка входа news-digest: node run.js collect|digest|llmcheck [--dry-run]
+//   collect  — сбор → дедуп → news_items → нейросеть: отбор и истории → метки → смена меток, срочное → отчёт
+//   digest   — дайджест недели (до digest_size историй за 7 дней) → отчёт
+//   llmcheck — пробный запрос к каждой модели из цепочек (диагностика квот/доступа) → отчёт
+//   --dry-run — только сбор, без БД, нейросети и Telegram; отчёт в консоль
 // Каждый прогон: строка в news_runs (отчёт), пульс в job_runs (news:<mode>), отчёт в личку владельцу.
 const config = require('./config.json');
-const { q, close, recordRun, sendTelegram } = require('./lib');
+const { q, close, recordRun, sendTelegram, optEnv } = require('./lib');
+const { createLlm } = require('./pipeline/llm');
+const { runTriage } = require('./pipeline/triage');
+const { sendUrgent, sendLabelChanges, sendDigest } = require('./publish/news');
 const { formatReport, shouldSendReport, isQuietHours, errorStreak } = require('./publish/report');
 const { collectRss } = require('./collectors/rss');
 const { storeItems } = require('./pipeline/dedup');
@@ -16,7 +20,12 @@ const PARALLEL = 6; // одновременных запросов к источ
 const GN_PAUSE_MS = 2500;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const MODES = ['collect', 'digest'];
+const MODES = ['collect', 'digest', 'llmcheck'];
+const sourcesById = Object.fromEntries(config.sources.map((s) => [s.id, s]));
+const llm = createLlm({ geminiKey: optEnv('GEMINI_API_KEY'), githubToken: optEnv('GITHUB_TOKEN') });
+
+// Новости — тем же ботом в личку; ночью беззвучно, как отчёт.
+const sendNews = (text) => sendTelegram(text, { silent: isQuietHours(new Date()), html: true });
 
 // Один источник: только сеть. Ошибка источника не роняет прогон, а идёт в отчёт.
 async function fetchSource(source) {
@@ -73,11 +82,47 @@ async function collect(report, { dryRun }) {
   for (const s of report.sources) if (s.status === 'error') s.errorStreak = errorStreak(s.id, previous);
   const sum = (k) => report.sources.reduce((a, s) => a + (s[k] || 0), 0);
   report.counts = { found: sum('found'), fresh: sum('fresh'), duplicates: sum('duplicates'), old: sum('old'), maxAgeDays: config.max_age_days };
-  if (dryRun) report.notes.push(`dry-run: найдено ${report.counts.found} записей, в БД не писали`);
+  if (dryRun) {
+    report.notes.push(`dry-run: найдено ${report.counts.found} записей, в БД не писали`);
+    return;
+  }
+
+  // Нейросеть: отбор новых записей и склейка историй, затем метки (внутри runTriage).
+  const tri = await runTriage({ q, llm, config, sourcesById });
+  report.counts.news = tri.news;
+  report.counts.processed = tri.processed;
+  report.counts.storiesNew = tri.storiesNew;
+  report.counts.storiesUpdated = tri.storiesUpdated;
+  report.counts.labels = {};
+  if (tri.touched.length) {
+    const { rows } = await q(`select label, count(*)::int n from news_stories where id = any($1) group by label`, [tri.touched]);
+    for (const r of rows) report.counts.labels[r.label] = r.n;
+  }
+  const { rows: [{ n: left }] } = await q(`select count(*)::int n from news_items where is_news is null`);
+  if (left) report.notes.push(`не разобрано нейросетью: ${left} записей — уйдут в следующий прогон`);
+
+  report.counts.labelChanges = await sendLabelChanges({ q, sourcesById, send: sendNews });
+  report.counts.sent = await sendUrgent({ q, llm, config, sourcesById, send: sendNews });
 }
 
-async function digest(report) {
-  report.notes.push('Дайджест недели появится в Фазе 1.');
+async function digest(report, { dryRun }) {
+  if (dryRun) return report.notes.push('dry-run: дайджест не собирается');
+  report.counts = { sent: await sendDigest({ q, llm, config, sourcesById, send: sendNews }) };
+}
+
+// Диагностика: каждая модель из цепочек отдельно — видно, у какой кончилась квота или нет доступа.
+async function llmcheck(report) {
+  const models = [...new Set([...config.llm.triage, ...config.llm.summary])];
+  for (const m of models) {
+    const probe = createLlm({ geminiKey: optEnv('GEMINI_API_KEY'), githubToken: optEnv('GITHUB_TOKEN') });
+    const t = Date.now();
+    try {
+      await probe.ask([m], 'Reply with JSON {"ok": true}');
+      report.notes.push(`✅ ${m} — ${Date.now() - t} мс`);
+    } catch (e) {
+      report.notes.push(`❌ ${m} — ${e.message.replace(/^все модели недоступны — /, '').slice(0, 200)}`);
+    }
+  }
 }
 
 async function main() {
@@ -89,15 +134,22 @@ async function main() {
   }
   const report = { mode, startedAt: new Date(), sources: [], notes: [] };
   try {
-    await (mode === 'collect' ? collect : digest)(report, { dryRun });
+    await { collect, digest, llmcheck }[mode](report, { dryRun });
   } catch (e) {
     report.fatal = e.message.slice(0, 300);
   }
   report.finishedAt = new Date();
+  if (mode !== 'llmcheck') report.llm = llm.stats;
   const ok = !report.fatal;
   const text = formatReport(report);
   console.log(text);
   if (dryRun) return ok;
+  if (mode === 'llmcheck') {
+    // Диагностика — не прогон агента: без news_runs/job_runs, только отчёт.
+    await close();
+    await sendTelegram(text);
+    return ok;
+  }
 
   try {
     await q('insert into news_runs (mode, started_at, finished_at, ok, report) values ($1, $2, $3, $4, $5)', [

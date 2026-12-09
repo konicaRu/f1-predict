@@ -12,7 +12,7 @@ on:
         description: 'Режим'
         required: true
         type: choice
-        options: [collect, digest]
+        options: [collect, digest, llmcheck]
 
 permissions:
   contents: read

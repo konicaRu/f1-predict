@@ -29,7 +29,7 @@ function errorStreak(sourceId, previous) {
 }
 
 function hasProblems(report) {
-  return Boolean(report.fatal) || report.sources.some((s) => s.status === 'error' || s.status === 'empty');
+  return Boolean(report.fatal) || (report.llm?.failed || 0) > 0 || report.sources.some((s) => s.status === 'error' || s.status === 'empty');
 }
 
 // every — после каждого прогона; errors — только когда что-то не так. daily — Фаза 4 (пока как every).
@@ -67,7 +67,8 @@ function formatReport(report) {
     if (counts.fresh !== undefined) {
       const parts = [`${counts.fresh} новых`, `${counts.duplicates} дублей отброшено`];
       if (counts.old) parts.push(`${counts.old} старше ${counts.maxAgeDays} дн`);
-      if (counts.news !== undefined) parts.push(`${counts.news} признаны новостями`);
+      if (counts.processed !== undefined) parts.push(`нейросеть разобрала ${counts.processed}, из них новостей ${counts.news}`);
+      else if (counts.news !== undefined) parts.push(`${counts.news} признаны новостями`);
       lines.push(`Записи: ${parts.join(' · ')}`);
     }
     const fresh = sources.filter((s) => s.fresh > 0).sort((a, b) => b.fresh - a.fresh);
@@ -78,9 +79,15 @@ function formatReport(report) {
         `Истории: ${counts.storiesNew} новых · ${counts.storiesUpdated} обновлено · метки: 🟢${l.confirmed || 0} 🟡${l.trusted || 0} 🟠${l.rumour || 0} 🔴${l.denied || 0}`,
       );
     }
-    if (counts.sent !== undefined) lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'в дайджесте' : 'срочных'}`);
+    if (counts.sent !== undefined) {
+      const changes = counts.labelChanges ? ` · ${counts.labelChanges} смен меток` : '';
+      lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'историй в дайджесте' : 'срочных'}${changes}`);
+    }
   }
-  if (llm) lines.push(`Нейросеть: Gemini ${llm.primary} запросов · фолбэк ${llm.fallback} · картинки ${llm.images}`);
+  if (llm && llm.primary + llm.fallback + llm.failed > 0) {
+    lines.push(`Нейросеть: ${llm.primary + llm.fallback} запросов · фолбэк ${llm.fallback} · сбоев ${llm.failed}`);
+    for (const e of llm.errors || []) lines.push(`  ❌ ${e.slice(0, 300)}`);
+  }
   for (const n of notes) lines.push(`ℹ️ ${n}`);
   return lines.join('\n');
 }

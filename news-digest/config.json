@@ -1,8 +1,28 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки).",
   "report_mode": "every",
   "urgent_per_day": 2,
   "max_age_days": 3,
+  "urgent_importance": 5,
+  "urgent_max_age_hours": 36,
+  "digest_size": 8,
+  "triage": {
+    "batch": 40,
+    "max_per_run": 400,
+    "pause_ms": 4000
+  },
+  "llm": {
+    "triage": [
+      "gemini:gemini-3.5-flash-lite",
+      "gemini:gemini-3.1-flash-lite",
+      "github:openai/gpt-4.1-mini"
+    ],
+    "summary": [
+      "gemini:gemini-3.5-flash",
+      "gemini:gemini-3.5-flash-lite",
+      "github:openai/gpt-4.1-mini"
+    ]
+  },
   "sources": [
     {
       "id": "formula1",
@@ -26,7 +46,7 @@
       "id": "amus",
       "name": "auto motor und sport",
       "type": "rss",
-      "url": "https://news.google.com/rss/search?q=site:auto-motor-und-sport.de+%22Formel+1%22+when:7d&hl=de&gl=DE&ceid=DE:de",
+      "url": "https://news.google.com/rss/search?q=site:auto-motor-und-sport.de/formel-1+when:7d&hl=de&gl=DE&ceid=DE:de",
       "lang": "de",
       "tier": "trusted",
       "group": "de",
@@ -39,7 +59,8 @@
       "url": "https://www.formel1.de/rss/news/feed.xml",
       "lang": "de",
       "tier": "trusted",
-      "group": "de"
+      "group": "de",
+      "publisher": "motorsport_network"
     },
     {
       "id": "motorsport_magazin",
@@ -57,7 +78,8 @@
       "url": "https://de.motorsport.com/rss/f1/news/",
       "lang": "de",
       "tier": "trusted",
-      "group": "de"
+      "group": "de",
+      "publisher": "motorsport_network"
     },
     {
       "id": "speedweek",
@@ -113,7 +135,8 @@
       "url": "https://www.autosport.com/rss/f1/news/",
       "lang": "en",
       "tier": "trusted",
-      "group": "en"
+      "group": "en",
+      "publisher": "motorsport_network"
     },
     {
       "id": "motorsport_com",
@@ -122,7 +145,8 @@
       "url": "https://www.motorsport.com/rss/f1/news/",
       "lang": "en",
       "tier": "trusted",
-      "group": "en"
+      "group": "en",
+      "publisher": "motorsport_network"
     },
     {
       "id": "bbc",
