@@ -1,5 +1,5 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели.",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|de|en|us|nl|tabloid|youtube|telegram. type telegram — поле channel (t.me/s/<channel>).",
   "report_mode": "every",
   "urgent_per_day": 2,
   "max_age_days": 3,
@@ -222,6 +222,171 @@
       "tier": "trusted",
       "group": "nl",
       "via": "google-news"
+    },
+    {
+      "id": "dailymail",
+      "name": "Daily Mail",
+      "type": "rss",
+      "url": "https://www.dailymail.co.uk/sport/formulaone/index.rss",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "tabloid"
+    },
+    {
+      "id": "sun",
+      "name": "The Sun",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:thesun.co.uk+F1+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "tabloid",
+      "via": "google-news"
+    },
+    {
+      "id": "express",
+      "name": "Express",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:express.co.uk/sport/f1-autosport+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "tabloid",
+      "via": "google-news"
+    },
+    {
+      "id": "formula1_yt",
+      "name": "F1 (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCB_qr75-ydFVKSF9Dmo6izg",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube",
+      "publisher": "formula1"
+    },
+    {
+      "id": "ferrari_yt",
+      "name": "Ferrari (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCd8iY-kEHtaB8qt8MH--zGw",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "redbull_yt",
+      "name": "Red Bull Racing (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCQIyqMWCdx1GBvbw_Yi6lEA",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "mercedes_yt",
+      "name": "Mercedes F1 (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC7_VGkwCoKfqh1eZEkzey3A",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "astonmartin_yt",
+      "name": "Aston Martin F1 (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC8pLH6_Dz4QwKYE-dtcaxeg",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "racingbulls_yt",
+      "name": "Racing Bulls (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCU56G7ZKkB7xkua6EhMz5dg",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "haas_yt",
+      "name": "Haas F1 (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCaGImPpcZdJ_8Iu20lCbHHw",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "norris_yt",
+      "name": "Ландо Норрис (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCwFIQ7wtJzYGFb2nZcVoNww",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "leclerc_yt",
+      "name": "Шарль Леклер (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIzIX1qgW7P3eF6JCk_afCA",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "hamilton_yt",
+      "name": "Льюис Хэмилтон (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCHl4MB8UalGLUydbWdBzG1Q",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "sainz_yt",
+      "name": "Карлос Сайнс (YouTube)",
+      "type": "rss",
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UC1l8_AtyskpHP-weVx47POg",
+      "lang": "en",
+      "tier": "official",
+      "group": "youtube"
+    },
+    {
+      "id": "tg_simply_formula",
+      "name": "Simply Formula (Telegram)",
+      "type": "telegram",
+      "channel": "simply_formula",
+      "lang": "ru",
+      "tier": "rumour",
+      "group": "telegram"
+    },
+    {
+      "id": "tg_f1insider",
+      "name": "F1 Insider (Telegram)",
+      "type": "telegram",
+      "channel": "f1insider",
+      "lang": "uk",
+      "tier": "rumour",
+      "group": "telegram"
+    },
+    {
+      "id": "tg_formula1",
+      "name": "Formula1 (Telegram, фан)",
+      "type": "telegram",
+      "channel": "formula1",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "telegram"
+    },
+    {
+      "id": "tg_smraces",
+      "name": "SMRaces (Telegram)",
+      "type": "telegram",
+      "channel": "SMRaces",
+      "lang": "ru",
+      "tier": "rumour",
+      "group": "telegram"
     }
   ]
 }

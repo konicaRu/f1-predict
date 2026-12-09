@@ -53,3 +53,14 @@ test('Google News: снимаем « - Издание» и анонс-дубль
   assert.equal(out.title, 'Verstappen: Neue Ära bei Red Bull');
   assert.equal(out.text, '');
 });
+
+test('YouTube Atom: описание из media:description, превью из media:thumbnail', () => {
+  const xml = `<feed><entry><title>Unboxing our 2027 car</title><link rel="alternate" href="https://www.youtube.com/watch?v=abc"/>
+    <published>2026-12-09T12:00:00+00:00</published><media:group><media:title>Unboxing</media:title>
+    <media:thumbnail url="https://i.ytimg.com/vi/abc/hqdefault.jpg" width="480" height="360"/>
+    <media:description>First look at the new car</media:description></media:group></entry></feed>`;
+  const [i] = parseFeed(xml);
+  assert.equal(i.url, 'https://www.youtube.com/watch?v=abc');
+  assert.equal(i.text, 'First look at the new car');
+  assert.equal(i.image_url, 'https://i.ytimg.com/vi/abc/hqdefault.jpg');
+});

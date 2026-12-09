@@ -70,7 +70,10 @@ function parseFeed(xml) {
     const title = cleanText(tag(b, 'title'));
     const url = isAtom ? atomLink(b) : cleanText(tag(b, 'link')) || cleanText(tag(b, 'guid'));
     if (!title || !/^https?:\/\//i.test(url)) continue;
-    const text = cleanText(isAtom ? tag(b, 'summary') || tag(b, 'content') : tag(b, 'description') || tag(b, 'content:encoded'));
+    // YouTube (Atom) кладёт описание видео в media:description.
+    const text = cleanText(
+      isAtom ? tag(b, 'summary') || tag(b, 'content') || tag(b, 'media:description') : tag(b, 'description') || tag(b, 'content:encoded'),
+    );
     const date = isAtom
       ? parseDate(tag(b, 'published') || tag(b, 'updated'))
       : parseDate(tag(b, 'pubDate') || tag(b, 'dc:date'));

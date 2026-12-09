@@ -100,7 +100,7 @@ f1_predict/
 │   │                                  шрифты URW base35 с кириллицей
 │   ├── export/                       — бэкап в Google Sheets
 │   └── dev/                            — разовые dev-бутстрап скрипты
-├── news-digest/          — под-проект «дайджест новостей Ф1» (2026-12-09: только план). Свои
+├── news-digest/          — под-проект «дайджест новостей Ф1» (работает: журналы, таблоиды, YouTube, Telegram). Свои
 │                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
