@@ -157,7 +157,8 @@
 ### Фаза 2 — Соцсети без ключей
 - [x] Telegram: сборщик `collectors/telegram.js` через `t.me/s/<канал>`; каналы Simply Formula (246K),
       F1 Insider (укр., 10K), Formula1 (фан, англ., 49K), SMRaces — все `rumour`
-- [x] Таблоиды (`rumour`): Daily Mail (RSS), The Sun и Express (Google News). Mirror — лента пустая, не взят
+- [x] Таблоиды (`rumour`): Daily Mail (RSS), The Sun и Express (Google News). Mirror — лента пустая, не взят.
+      The Sun — поиск по заголовкам (`intitle:F1 OR …` по пилотам): по «F1» было 100 записей, из них Ф1 — 16
 - [x] YouTube (`official`, RSS канала без ключа): F1, Ferrari, Red Bull, Mercedes, Aston Martin, Racing Bulls,
       Haas; пилоты Норрис, Леклер, Хэмилтон, Сайнс. У McLaren, Williams, Alpine, Audi, Cadillac и остальных
       пилотов живого канала не нашлось (по @-имени — пусто, фан-каналы или заброшены)

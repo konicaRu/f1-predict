@@ -236,7 +236,7 @@
       "id": "sun",
       "name": "The Sun",
       "type": "rss",
-      "url": "https://news.google.com/rss/search?q=site:thesun.co.uk+F1+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "url": "https://news.google.com/rss/search?q=site:thesun.co.uk+(intitle:F1+OR+intitle:%22Formula+One%22+OR+intitle:Verstappen+OR+intitle:Hamilton+OR+intitle:Norris+OR+intitle:Leclerc+OR+intitle:Piastri+OR+intitle:Russell)+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
       "lang": "en",
       "tier": "rumour",
       "group": "tabloid",
