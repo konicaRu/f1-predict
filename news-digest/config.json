@@ -137,10 +137,11 @@
       "id": "racefans",
       "name": "RaceFans",
       "type": "rss",
-      "url": "https://www.racefans.net/feed/",
+      "url": "https://news.google.com/rss/search?q=site:racefans.net+when:7d&hl=en-US&gl=US&ceid=US:en",
       "lang": "en",
       "tier": "trusted",
-      "group": "en"
+      "group": "en",
+      "via": "google-news"
     },
     {
       "id": "planetf1",
