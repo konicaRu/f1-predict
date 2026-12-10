@@ -188,10 +188,11 @@
       "id": "espn",
       "name": "ESPN F1",
       "type": "rss",
-      "url": "https://www.espn.com/espn/rss/f1/news",
+      "url": "https://news.google.com/rss/search?q=site:espn.com/f1+when:7d&hl=en-US&gl=US&ceid=US:en",
       "lang": "en",
       "tier": "trusted",
-      "group": "us"
+      "group": "us",
+      "via": "google-news"
     },
     {
       "id": "athletic",

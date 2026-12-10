@@ -20,10 +20,15 @@ Classify each input item. Rules:
   about F1 itself.
 - story: if the item reports the same event as an EXISTING story below, its numeric id. Otherwise a new
   key "n1", "n2", ... — items of this batch about the same new event must share the key.
+  One story = one subject and its direct developments: a penalty and the appeal against it, a rumoured
+  move and its confirmation, a departure and the named replacement are ONE story — reuse the existing
+  id. A new story only for a genuinely different event (another person, team or decision).
 - story_title_ru: for a new key only — a concise neutral Russian headline of the event (max 90 chars).
   Use Russian spelling of names (Ферстаппен, Хэмилтон, Норрис, Леклер).
 - importance: 5 = major (driver signs with or leaves a team, team principal changes, team sale/entry/
   exit, big penalty or rule change, serious injury); 4 = significant; 3 = notable; 2 = minor; 1 = trivia.
+  At most 3 for: results, recaps and reactions of a race or test already held; junior series and
+  academies (F1 Academy, F2, F3) even when the item is news.
 - is_denial: true only if the item reports an official denial of the story by the team, driver or FIA.
 - refers_to: the outlet the item explicitly cites as the original source of the claim, otherwise null.
 For is_news=false items set story to null.
