@@ -182,3 +182,10 @@ The Sun по `site:… F1` давал 100 записей, Ф1 из них 16 →
   за 2 нед., McLaren 30, Audi 11, Aston 6, Cadillac/Racing Bulls 5, Ferrari 4, Alpine 1. Домены Audi —
   `audif1.com`, Cadillac — `cadillacf1team.com`, Racing Bulls — пока `visacashapprb.com` (`racingbulls.com` пуст).
 - Итого 55 источников; dry-run с ПК — все 11 команд ок.
+
+### 2026-12-10 — старт Фазы 3 (Instagram)
+
+- Business Discovery — только в «Instagram API with Facebook Login»: нужен свой проф. IG-аккаунт, привязанная
+  страница Facebook, приложение Meta и токен. Решили завести отдельный пустой аккаунт для бота, личный не
+  переключать (проф. аккаунт всегда публичный). Шаги — `PLAN.md`, Фаза 3. Ждём шаг 1 от владельца
+  (создать аккаунт). Точный список разрешений проверить при создании приложения.
