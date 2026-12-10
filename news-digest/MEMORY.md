@@ -172,3 +172,13 @@ The Sun по `site:… F1` давал 100 записей, Ф1 из них 16 →
   официальные Alpine/Haas/Aston/Mercedes заброшены. RaceFans (верифицирован) — уже есть через RSS.
 - Журналисту `publisher` = издание, иначе ссылка Бенсона на свою статью BBC давала бы ложное 🟢.
 - С ПК: Бенсон 6 свежих (ссылки на BBC), Медланд 2 (McLaren подал на пересмотр штрафа), Купер 2, Махер 0.
+
+### 2026-12-10 — сайты команд
+
+- Прогон из Actions с Bluesky (run 48502517775, 46 с): 44/44 ок; Bluesky 10 свежих; ESPN через Google News —
+  8 свежих; Telegraaf снова 47 записей. Склейка после правки промпта: 13 новостей → 1 новая история, 8 дополнены.
+- Свой RSS у сайтов команд: 404/500 у McLaren, Williams, Mercedes, Red Bull, Ferrari, Aston; есть только у Haas
+  (`/rss.xml`). Остальные 10 — Google News `site:<домен>` (`.tmp/teams.cjs`): Red Bull/Williams/Mercedes ~100
+  за 2 нед., McLaren 30, Audi 11, Aston 6, Cadillac/Racing Bulls 5, Ferrari 4, Alpine 1. Домены Audi —
+  `audif1.com`, Cadillac — `cadillacf1team.com`, Racing Bulls — пока `visacashapprb.com` (`racingbulls.com` пуст).
+- Итого 55 источников; dry-run с ПК — все 11 команд ок.

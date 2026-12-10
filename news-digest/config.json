@@ -1,5 +1,5 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|de|en|us|nl|tabloid|youtube|telegram. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
   "report_mode": "every",
   "urgent_per_day": 2,
   "max_age_days": 3,
@@ -436,6 +436,115 @@
       "lang": "en",
       "tier": "trusted",
       "group": "bluesky"
+    },
+    {
+      "id": "team_mclaren",
+      "name": "McLaren (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:mclaren.com/racing+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_ferrari",
+      "name": "Ferrari (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:ferrari.com/en-EN/formula1+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_redbull",
+      "name": "Red Bull Racing (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:redbullracing.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_mercedes",
+      "name": "Mercedes (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:mercedesamgf1.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_astonmartin",
+      "name": "Aston Martin (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:astonmartinf1.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_alpine",
+      "name": "Alpine (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:alpinef1.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_williams",
+      "name": "Williams (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:williamsf1.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_racingbulls",
+      "name": "Racing Bulls (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:visacashapprb.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_audi",
+      "name": "Audi (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:audif1.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_cadillac",
+      "name": "Cadillac (сайт)",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:cadillacf1team.com+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "official",
+      "group": "team",
+      "via": "google-news"
+    },
+    {
+      "id": "team_haas",
+      "name": "Haas (сайт)",
+      "type": "rss",
+      "url": "https://www.haasf1team.com/rss.xml",
+      "lang": "en",
+      "tier": "official",
+      "group": "team"
     }
   ]
 }
