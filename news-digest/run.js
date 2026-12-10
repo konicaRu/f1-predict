@@ -12,11 +12,12 @@ const { sendUrgent, sendLabelChanges, sendDigest } = require('./publish/news');
 const { formatReport, shouldSendReport, isQuietHours, errorStreak } = require('./publish/report');
 const { collectRss } = require('./collectors/rss');
 const { collectTelegram } = require('./collectors/telegram');
+const { collectBluesky } = require('./collectors/bluesky');
 const { storeItems } = require('./pipeline/dedup');
 
 // Сборщики по типу источника: async (source) => [{ url, title, text, image_url, published_at }].
 // Тип без сборщика попадает в отчёт как «ждёт сборщика».
-const COLLECTORS = { rss: collectRss, telegram: collectTelegram };
+const COLLECTORS = { rss: collectRss, telegram: collectTelegram, bluesky: collectBluesky };
 const PARALLEL = 6; // одновременных запросов к источникам
 const GN_PAUSE_MS = 2500;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

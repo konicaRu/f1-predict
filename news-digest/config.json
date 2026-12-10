@@ -1,5 +1,5 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|de|en|us|nl|tabloid|youtube|telegram. type telegram — поле channel (t.me/s/<channel>).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12). max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|de|en|us|nl|tabloid|youtube|telegram. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
   "report_mode": "every",
   "urgent_per_day": 2,
   "max_age_days": 3,
@@ -397,6 +397,45 @@
       "lang": "en",
       "tier": "trusted",
       "group": "youtube"
+    },
+    {
+      "id": "bsky_benson",
+      "name": "Эндрю Бенсон, BBC (Bluesky)",
+      "type": "bluesky",
+      "handle": "andrewbensonf1.bsky.social",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "bluesky",
+      "publisher": "bbc"
+    },
+    {
+      "id": "bsky_medland",
+      "name": "Крис Медланд (Bluesky)",
+      "type": "bluesky",
+      "handle": "chrismedlandf1.bsky.social",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "bluesky",
+      "publisher": "racer"
+    },
+    {
+      "id": "bsky_maher",
+      "name": "Томас Махер, PlanetF1 (Bluesky)",
+      "type": "bluesky",
+      "handle": "thomasmaheronf1.bsky.social",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "bluesky",
+      "publisher": "planetf1"
+    },
+    {
+      "id": "bsky_cooper",
+      "name": "Адам Купер (Bluesky)",
+      "type": "bluesky",
+      "handle": "adamcooperf1.bsky.social",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "bluesky"
     }
   ]
 }

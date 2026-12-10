@@ -2,7 +2,7 @@
 
 > Устройство агента. ✅ — работает, без отметки — запланировано; статус по фазам — в `PLAN.md`.
 > Состояние на 2026-12-09: сборщики `rss` и `telegram`, дедуп, нейросеть (отбор, истории, саммари),
-> метки, срочное, дайджест, отчёт о прогоне; 40 источников.
+> метки, срочное, дайджест, отчёт о прогоне; 44 источника.
 > Общая архитектура проекта — `../ARCHITECTURE.md`.
 
 ## Назначение
@@ -30,7 +30,7 @@ flowchart LR
   subgraph C[Сборщики]
     RSS[rss ✅<br/>журналы, таблоиды,<br/>Google News, YouTube]
     TG[telegram ✅<br/>t.me/s/канал]
-    BS[bluesky]
+    BS[bluesky ✅<br/>журналисты]
     IG[instagram<br/>Business Discovery]
     TW[twitch<br/>клипы, signal]
   end
@@ -55,10 +55,11 @@ flowchart LR
 
 | Путь | Что делает |
 |---|---|
-| `config.json` ✅ | настройки (`report_mode`, `urgent_per_day`, `urgent_importance`, `urgent_max_age_hours`, `max_age_days`, `digest_size`, `triage`), цепочки моделей `llm.triage` / `llm.summary` и источники: `id, name, type, lang, tier, group` + `url` (rss) или `channel` (telegram), `[via, publisher]` |
+| `config.json` ✅ | настройки (`report_mode`, `urgent_per_day`, `urgent_importance`, `urgent_max_age_hours`, `max_age_days`, `digest_size`, `triage`), цепочки моделей `llm.triage` / `llm.summary` и источники: `id, name, type, lang, tier, group` + `url` (rss), `channel` (telegram) или `handle` (bluesky), `[via, publisher]` |
 | `lib.js` ✅ | БД с ретраем обрывов, пульс `job_runs`, отправка в Telegram (`silent` — ночью) |
 | `collectors/<type>.js` | забирает свежие записи источника, возвращает массив в общем формате; сбой одного источника не роняет прогон |
 | `collectors/rss.js` ✅ | RSS 2.0 / Atom без зависимостей; чистит HTML/CDATA/сущности; Google News — снимает « - Издание»; YouTube — описание из `media:description`; один повтор на сбой |
+| `collectors/bluesky.js` ✅ | лента автора через публичный API `public.api.bsky.app` (без ключей); без ответов и репостов; пост-ссылка → заголовок ссылки |
 | `collectors/telegram.js` ✅ | публичный канал через веб-превью `t.me/s/<channel>` (без ключей); пост → заголовок из первой строки; посты без текста пропускаются |
 | `pipeline/dedup.js` ✅ | отсекает старое (`max_age_days`) и виденное (URL без трекинга, хэш заголовка за 7 дней), пишет `news_items` |
 | `pipeline/llm.js` ✅ | цепочка моделей «провайдер:модель» из `config.llm` — три модели Gemini; провайдер `github:` есть, но в цепочках не используется (GitHub Models отвечает «OK»); JSON; счётчики и причины фолбэка для отчёта |
@@ -67,9 +68,9 @@ flowchart LR
 | `pipeline/summary.js` ✅ | заголовок и саммари истории на русском — только для отправляемых |
 | `publish/news.js` ✅ | срочное, смена метки, дайджест; Telegram HTML, источники — кликабельные названия |
 | `publish/report.js` ✅ | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
-| `run.js` ✅ | точка входа: `node run.js collect\|digest\|llmcheck [--dry-run]`; реестр `COLLECTORS = { rss, telegram }` по `type` источника |
+| `run.js` ✅ | точка входа: `node run.js collect\|digest\|llmcheck [--dry-run]`; реестр `COLLECTORS = { rss, telegram, bluesky }` по `type` источника |
 
-## Источники (40, `config.json`)
+## Источники (44, `config.json`)
 
 | Группа (`group`) | Сборщик | Источники | `tier` |
 |---|---|---|---|
@@ -80,9 +81,11 @@ flowchart LR
 | `youtube` | rss (Atom канала) | F1, Ferrari, Red Bull, Mercedes, Aston Martin, Racing Bulls, Haas; Норрис, Леклер, Хэмилтон, Сайнс | official |
 | | | Росберг (экс-пилот) | trusted |
 | `telegram` | telegram | Simply Formula, F1 Insider, Formula1 (фан), SMRaces | rumour |
+| `bluesky` | bluesky | журналисты: Бенсон (BBC), Медланд (RACER), Махер (PlanetF1), Купер | trusted |
 
 `publisher` склеивает разные ленты одного издателя (Motorsport Network: Autosport, Motorsport.com, .de,
-Formel1.de) — для метки они не считаются независимыми. Не подключены: X, Facebook (D3), Reddit (закрыт,
+Formel1.de), а журналист в Bluesky — к своему изданию (Бенсон → BBC): пост со ссылкой на свою же
+статью не считается независимым подтверждением. Не подключены: X, Facebook (D3), Reddit (закрыт,
 ключи по ручному одобрению). Ждут владельца: Twitch (2FA), Instagram (настройка Meta).
 
 ## Общий формат записи
