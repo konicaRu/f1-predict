@@ -225,6 +225,8 @@ GitHub опаздывает с кронами на часы и пропуска�
 | EN | The Race, Autosport / Motorsport.com, BBC Sport, RaceFans | trusted |
 | US | RACER, ESPN F1, The Athletic (анонсы), AP | trusted |
 | NL | De Telegraaf | trusted |
+| IT | La Gazzetta dello Sport, Corriere dello Sport, AutoRacer.it | trusted |
+| IT слухи | Formula1.it | rumour |
 | Сигнал | PlanetF1, Reddit r/formula1 | signal |
 | Instagram | 11 команд, все пилоты из `drivers`, экс-пилоты и эксперты, крупные фан-аккаунты | official / trusted / rumour |
 | Bluesky | Бенсон (BBC), Медланд, Махер (PlanetF1), Купер | trusted |
@@ -242,6 +244,8 @@ GitHub опаздывает с кронами на часы и пропуска�
 
 - **2026-12-09** — первая версия по итогам обсуждения.
 - **2026-12-09** — D12: отчёт о работе агента в личку после каждого прогона.
+- **2026-12-16** — Италия: Gazzetta, Corriere dello Sport, AutoRacer.it, Formula1.it (59 источников);
+  De Telegraaf — поиск по заголовкам (было «formule 1» по всему сайту: из 57 записей за неделю 9 про Ф1).
 - **2026-12-16** — Сбор каждый час; тихие часы 23:00–09:00 МСК без сообщений; дайджест из дневного сбора
   с пятницы (отдельный крон убран); отчёт — только о проблемах, раз в сутки.
 - **2026-12-10** — Сайты 11 команд (55 источников).

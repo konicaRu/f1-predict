@@ -49,6 +49,7 @@ Ferrari обсуждает продление контракта с Хэмилт
 | 🇬🇧 **Англия** | The Race, Autosport / Motorsport.com, BBC Sport, RaceFans |
 | 🇺🇸 **США** | RACER, ESPN F1, The Athletic, AP |
 | 🇳🇱 **Нидерланды** | De Telegraaf |
+| 🇮🇹 **Италия** | La Gazzetta dello Sport, Corriere dello Sport, AutoRacer.it · слухи: Formula1.it |
 | 📸 **Instagram** | 11 команд, все пилоты текущего состава, крупные фан-аккаунты |
 | 🦋 **Bluesky** | журналисты паддока: Эндрю Бенсон (BBC), Крис Медланд, Томас Махер, Адам Купер |
 | 📰 **Таблоиды** | Daily Mail, The Sun, Express — всегда с меткой «слух» |

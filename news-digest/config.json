@@ -1,5 +1,5 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|it|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
   "report_mode": "errors",
   "urgent_per_day": 2,
   "max_age_days": 3,
@@ -218,11 +218,48 @@
       "id": "telegraaf",
       "name": "De Telegraaf",
       "type": "rss",
-      "url": "https://news.google.com/rss/search?q=site:telegraaf.nl+formule+1+when:7d&hl=nl&gl=NL&ceid=NL:nl",
+      "url": "https://news.google.com/rss/search?q=site:telegraaf.nl+(intitle:%22Formule+1%22+OR+intitle:F1+OR+intitle:Verstappen+OR+intitle:McLaren+OR+intitle:Ferrari+OR+intitle:%22Red+Bull%22+OR+intitle:Mercedes+OR+intitle:Hamilton+OR+intitle:Norris)+when:7d&hl=nl&gl=NL&ceid=NL:nl",
       "lang": "nl",
       "tier": "trusted",
       "group": "nl",
       "via": "google-news"
+    },
+    {
+      "id": "autoracer",
+      "name": "AutoRacer.it",
+      "type": "rss",
+      "url": "https://www.autoracer.it/feed/",
+      "lang": "it",
+      "tier": "trusted",
+      "group": "it"
+    },
+    {
+      "id": "gazzetta",
+      "name": "La Gazzetta dello Sport",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:gazzetta.it/formula-1+when:7d&hl=it&gl=IT&ceid=IT:it",
+      "lang": "it",
+      "tier": "trusted",
+      "group": "it",
+      "via": "google-news"
+    },
+    {
+      "id": "corsport",
+      "name": "Corriere dello Sport",
+      "type": "rss",
+      "url": "https://www.corrieredellosport.it/rss/formula-1",
+      "lang": "it",
+      "tier": "trusted",
+      "group": "it"
+    },
+    {
+      "id": "formula1_it",
+      "name": "Formula1.it",
+      "type": "rss",
+      "url": "https://www.formula1.it/rss",
+      "lang": "it",
+      "tier": "rumour",
+      "group": "it"
     },
     {
       "id": "dailymail",
