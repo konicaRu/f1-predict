@@ -108,7 +108,7 @@ f1_predict/
     │                          упал → прямая тревога в Telegram (`if: failure()`)
     ├── telegram-notify.yml    — cron: raceweek/deadline/remind/autoresults/results/adminflush;
     │                          упал → прямая тревога в Telegram (`if: failure()`)
-    └── news-digest.yml         — под-проект news-digest: collect 09:17/15:17/21:17 МСК, digest пт 10:17
+    └── news-digest.yml         — под-проект news-digest: collect каждый час (сообщения 09–23 МСК)
 ```
 
 ## Roadmap (фазы)
@@ -231,8 +231,8 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
   (`db.ts`) из-за нестабильной сети РФ↔Supabase.
 
 ## Автоматика (GitHub Actions)
-- `news-digest.yml` — под-проект `news-digest/` (дайджест новостей Ф1): `collect` 3 раза в день (09:17/15:17/21:17 МСК),
-  `digest` пт 10:17 МСК; отчёт о прогоне в личку админа. Таблицы `news_items`/`news_stories`/`news_runs`
+- `news-digest.yml` — под-проект `news-digest/` (дайджест новостей Ф1): `collect` каждый час; сообщения только
+  09:00–23:00 МСК, дайджест недели — первым дневным сбором с пятницы; отчёт в личку — только о проблемах. Таблицы `news_items`/`news_stories`/`news_runs`
   (0035, служебные: RLS без политик). В `job_runs` пишет `news:<mode>` только пульс/падение. Подробно —
   `news-digest/ARCHITECTURE.md`.
 - `deploy.yml` — push в `main` собирает Vite и публикует на GitHub Pages.

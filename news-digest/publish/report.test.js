@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { formatReport, shouldSendReport, isQuietHours, errorStreak, fmtMsk } = require('./report');
+const { formatReport, shouldSendReport, isQuietHours, digestDue, errorStreak, fmtMsk } = require('./report');
 
 const started = new Date('2026-12-09T09:17:00Z'); // 12:17 МСК
 const finished = new Date('2026-12-09T09:17:48Z');
@@ -30,7 +30,7 @@ test('полный отчёт: источники, ошибки, счётчик�
   assert.ok(text.includes('Источники: 4 опрошено · ✅ 1 · ⚠️ 1 пусто · ❌ 2 ошибка'));
   assert.ok(text.includes('  ❌ Speedweek — HTTP 403\n'));
   assert.ok(text.includes('  ❌ Bild — таймаут · ❗ сломан 3 прогонов подряд'));
-  assert.ok(text.includes('  ⚠️ Blick — 0 записей'));
+  assert.ok(!text.includes('Blick'));
   assert.ok(text.includes('⏸ 1 источников ждут сборщика (instagram)'));
   assert.ok(text.includes('Записи: 63 новых · 41 дублей отброшено · 9 признаны новостями'));
   assert.ok(text.includes('метки: 🟢1 🟡2 🟠2 🔴0'));
@@ -43,23 +43,37 @@ test('падение прогона видно второй строкой', () 
   assert.equal(text.split('\n')[1], '💥 Прогон упал: БД недоступна');
 });
 
-test('режим errors: молчим, когда всё хорошо; шлём при ошибке, пустом источнике или падении', () => {
+test('режим errors: молчим при разовой ошибке и пустом источнике; шлём при сломанном источнике или падении', () => {
   const base = { mode: 'collect', startedAt: started, finishedAt: finished };
   assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'ok' }] }), false);
-  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'error' }] }), true);
-  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'empty' }] }), true);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'error', errorStreak: 1 }] }), false);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'empty' }] }), false);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [{ status: 'error', errorStreak: 3 }] }), true);
+  assert.equal(shouldSendReport('errors', { ...base, sources: [], llm: { failed: 1 } }), true);
   assert.equal(shouldSendReport('errors', { ...base, sources: [], fatal: 'x' }), true);
   assert.equal(shouldSendReport('every', { ...base, sources: [{ status: 'ok' }] }), true);
 });
 
-test('тихие часы 23:00-10:00 МСК', () => {
+test('тихие часы 23:00-09:00 МСК', () => {
   assert.equal(isQuietHours(new Date('2026-12-09T19:59:00Z')), false); // 22:59 МСК
   assert.equal(isQuietHours(new Date('2026-12-09T20:00:00Z')), true); // 23:00
   assert.equal(isQuietHours(new Date('2026-12-09T03:17:00Z')), true); // 06:17
-  assert.equal(isQuietHours(new Date('2026-12-09T07:00:00Z')), false); // 10:00
+  assert.equal(isQuietHours(new Date('2026-12-09T05:59:00Z')), true); // 08:59
+  assert.equal(isQuietHours(new Date('2026-12-09T06:00:00Z')), false); // 09:00
 });
 
-test('отчёт сбора без нейросети: только записи и новые по источникам', () => {
+test('digestDue: с пятницы 00:00 МСК, раз в неделю, опоздавший — догоняет', () => {
+  const thu = new Date('2026-12-17T20:59:00Z'); // чт 23:59 МСК
+  const fri = new Date('2026-12-17T21:00:00Z'); // пт 00:00 МСК
+  const sentSat = new Date('2026-12-12T00:37:00Z'); // прошлый дайджест, сб 03:37 МСК
+  assert.equal(digestDue(thu, sentSat), false);
+  assert.equal(digestDue(fri, sentSat), true);
+  assert.equal(digestDue(new Date('2026-12-21T07:00:00Z'), sentSat), true); // пн — всё ещё должен
+  assert.equal(digestDue(new Date('2026-12-19T07:00:00Z'), new Date('2026-12-18T07:00:00Z')), false); // сб, в пт ушёл
+  assert.equal(digestDue(fri, null), true);
+});
+
+test('отчёт сбора без нейросети: только записи, без списка по источникам', () => {
   const text = formatReport({
     mode: 'collect',
     startedAt: started,
@@ -72,7 +86,7 @@ test('отчёт сбора без нейросети: только записи
     counts: { fresh: 7, duplicates: 3, old: 40, maxAgeDays: 3 },
   });
   assert.ok(text.includes('Записи: 7 новых · 3 дублей отброшено · 40 старше 3 дн'));
-  assert.ok(text.includes('Новые по источникам: The Race 5 · BBC 2'));
+  assert.ok(!text.includes('Новые по источникам'));
   assert.ok(!text.includes('Истории'));
   assert.ok(!text.includes('Отправлено'));
 });

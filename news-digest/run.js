@@ -1,15 +1,17 @@
 // Точка входа news-digest: node run.js collect|digest|llmcheck [--dry-run]
-//   collect  — сбор → дедуп → news_items → нейросеть: отбор и истории → метки → смена меток, срочное → отчёт
-//   digest   — дайджест недели (до digest_size историй за 7 дней) → отчёт
+//   collect  — сбор → дедуп → news_items → нейросеть: отбор и истории → метки → (днём) смена меток, срочное,
+//              дайджест недели, если пора → отчёт (только при проблемах)
+//   digest   — дайджест недели вручную (до digest_size историй за 7 дней) → отчёт
+// Тихие часы 23:00-09:00 МСК: сообщений нет вовсе, отложенное уходит первым дневным прогоном.
 //   llmcheck — пробный запрос к каждой модели из цепочек (диагностика квот/доступа) → отчёт
 //   --dry-run — только сбор, без БД, нейросети и Telegram; отчёт в консоль
-// Каждый прогон: строка в news_runs (отчёт), пульс в job_runs (news:<mode>), отчёт в личку владельцу.
+// Каждый прогон: строка в news_runs (отчёт), пульс в job_runs (news:<mode>); отчёт в личку — по report_mode.
 const config = require('./config.json');
 const { q, close, recordRun, sendTelegram, optEnv } = require('./lib');
 const { createLlm } = require('./pipeline/llm');
 const { runTriage } = require('./pipeline/triage');
 const { sendUrgent, sendLabelChanges, sendDigest } = require('./publish/news');
-const { formatReport, shouldSendReport, isQuietHours, errorStreak } = require('./publish/report');
+const { formatReport, shouldSendReport, isQuietHours, digestDue, errorStreak } = require('./publish/report');
 const { collectRss } = require('./collectors/rss');
 const { collectTelegram } = require('./collectors/telegram');
 const { collectBluesky } = require('./collectors/bluesky');
@@ -26,8 +28,9 @@ const MODES = ['collect', 'digest', 'llmcheck'];
 const sourcesById = Object.fromEntries(config.sources.map((s) => [s.id, s]));
 const llm = createLlm({ geminiKey: optEnv('GEMINI_API_KEY'), githubToken: optEnv('GITHUB_TOKEN') });
 
-// Новости — тем же ботом в личку; ночью беззвучно, как отчёт.
-const sendNews = (text) => sendTelegram(text, { silent: isQuietHours(new Date()), html: true });
+// Новости — тем же ботом в личку (в тихие часы не вызывается).
+const sendNews = (text) => sendTelegram(text, { html: true });
+const MSK_DAY_START = `date_trunc('day', now() at time zone 'Europe/Moscow') at time zone 'Europe/Moscow'`;
 
 // Один источник: только сеть. Ошибка источника не роняет прогон, а идёт в отчёт.
 async function fetchSource(source) {
@@ -103,12 +106,29 @@ async function collect(report, { dryRun }) {
   const { rows: [{ n: left }] } = await q(`select count(*)::int n from news_items where is_news is null`);
   if (left) report.notes.push(`не разобрано нейросетью: ${left} записей — уйдут в следующий прогон`);
 
+  if (isQuietHours(new Date())) {
+    report.notes.push('тихие часы — сообщения отложены до 09:00 МСК');
+    return;
+  }
   report.counts.labelChanges = await sendLabelChanges({ q, sourcesById, send: sendNews });
   report.counts.sent = await sendUrgent({ q, llm, config, sourcesById, send: sendNews });
+
+  // Дайджест недели — здесь, а не отдельным кроном: тот GitHub запускал с опозданием на часы, в том числе ночью.
+  const { rows: [{ last }] } = await q(`select max(started_at) last from news_runs where mode = 'digest' and ok`);
+  if (digestDue(new Date(), last)) {
+    const d = { mode: 'digest', startedAt: new Date(), sources: [], notes: ['из ежечасного сбора'] };
+    d.counts = { sent: await sendDigest({ q, llm, config, sourcesById, send: sendNews }) };
+    d.finishedAt = new Date();
+    await q('insert into news_runs (mode, started_at, finished_at, ok, report) values ($1, $2, $3, true, $4)', [
+      'digest', d.startedAt, d.finishedAt, JSON.stringify(d),
+    ]);
+    report.counts.digest = d.counts.sent;
+  }
 }
 
 async function digest(report, { dryRun }) {
   if (dryRun) return report.notes.push('dry-run: дайджест не собирается');
+  if (isQuietHours(new Date())) return report.notes.push('тихие часы — дайджест уйдёт днём из сбора');
   report.counts = { sent: await sendDigest({ q, llm, config, sourcesById, send: sendNews }) };
 }
 
@@ -143,6 +163,17 @@ async function main() {
   report.finishedAt = new Date();
   if (mode !== 'llmcheck') report.llm = llm.stats;
   const ok = !report.fatal;
+  // Отчёт в Telegram: не в тихие часы; о проблеме (кроме падения) — не чаще раза в сутки МСК.
+  let sendReport = !dryRun && mode !== 'llmcheck' && !isQuietHours(report.finishedAt) && shouldSendReport(config.report_mode, report);
+  if (sendReport && !report.fatal && config.report_mode === 'errors') {
+    try {
+      const { rows } = await q(`select 1 from news_runs where started_at >= ${MSK_DAY_START} and report->>'reportSent' = 'true' limit 1`);
+      sendReport = rows.length === 0;
+    } catch {
+      /* БД недоступна — отчёт всё равно шлём */
+    }
+  }
+  report.reportSent = sendReport;
   const text = formatReport(report);
   console.log(text);
   if (dryRun) return ok;
@@ -168,9 +199,9 @@ async function main() {
   await recordRun(`news:${mode}`, !report.fatal, report.fatal ? [report.fatal] : []);
   await close();
 
-  if (shouldSendReport(config.report_mode, report)) {
+  if (sendReport) {
     try {
-      await sendTelegram(formatReport(report), { silent: isQuietHours(report.finishedAt) });
+      await sendTelegram(formatReport(report));
     } catch (e) {
       console.error(`отчёт в Telegram не отправлен: ${e.message}`);
       return false;

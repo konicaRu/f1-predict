@@ -4,8 +4,10 @@ name: news-digest
 # GitHub не раз запускал только один (2026-09-23, 2026-12-02/03).
 on:
   schedule:
-    - cron: '17 6,12,18 * * *'  # 09:17, 15:17, 21:17 МСК — collect (сбор + срочное + отчёт о прогоне)
-    - cron: '17 7 * * 5'    # пятница 10:17 МСК — digest (дайджест недели)
+    # Каждый час — collect. GitHub опаздывает с кронами на часы и часть пропускает (12.12–16.12 из трёх
+    # запусков в сутки доходил один, ночью), поэтому чаще, а время сообщений решает код: тихие часы
+    # 23:00-09:00 МСК — только сбор, срочное и дайджест недели (с пятницы) уходят первым дневным прогоном.
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -38,8 +40,7 @@ jobs:
             echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
           else
             case "$SCHEDULE" in
-              '17 6,12,18 * * *') echo "mode=collect" >> "$GITHUB_OUTPUT" ;;
-              '17 7 * * 5') echo "mode=digest" >> "$GITHUB_OUTPUT" ;;
+              '17 * * * *') echo "mode=collect" >> "$GITHUB_OUTPUT" ;;
               *) echo "ERR неизвестное расписание: $SCHEDULE"; exit 1 ;;
             esac
           fi
@@ -57,7 +58,7 @@ jobs:
           MODE: ${{ steps.mode.outputs.mode }}
         run: node news-digest/run.js "$MODE"
       # Прямая тревога, минуя Supabase (как в telegram-notify.yml): если упала сама БД, отчёт о
-      # прогоне не дойдёт, а это сообщение — дойдёт. Тихие часы 23:00-10:00 МСК — молчим.
+      # прогоне не дойдёт, а это сообщение — дойдёт. Тихие часы 23:00-09:00 МСК — молчим.
       - name: Тревога владельцу, если прогон упал
         if: failure()
         env:
@@ -67,7 +68,7 @@ jobs:
           MODE: ${{ steps.mode.outputs.mode }}
         run: |
           h=$(TZ=Europe/Moscow date +%H)
-          if [ "$h" -ge 23 ] || [ "$h" -lt 10 ]; then
+          if [ "$h" -ge 23 ] || [ "$h" -lt 9 ]; then
             echo "Тихие часы (МСК ${h}:xx) — не будим"
             exit 0
           fi

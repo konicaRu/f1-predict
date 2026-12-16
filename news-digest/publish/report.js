@@ -11,10 +11,20 @@ function fmtMsk(date) {
   return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
-// Тихие часы проекта 23:00-10:00 МСК (как у тревог в workflow): отчёт приходит, но без звука.
+// Тихие часы 23:00-09:00 МСК: ничего не шлём (просьба владельца 2026-12-16 — до 9 утра никаких сообщений).
+// Сбор и разбор идут, отложенное уходит первым дневным прогоном.
 function isQuietHours(date) {
   const h = (date.getUTCHours() + 3) % 24;
-  return h >= 23 || h < 10;
+  return h >= 23 || h < 9;
+}
+
+// Дайджест недели должен уйти, если с последней пятницы 00:00 МСК его ещё не было.
+// Отдельный крон GitHub опаздывал на часы (12.12 пришёл в 03:37) — теперь дайджест шлёт дневной сбор.
+function digestDue(now, lastDigestAt) {
+  const msk = new Date(now.getTime() + 3 * 3600 * 1000);
+  const sinceFri = (msk.getUTCDay() + 2) % 7; // пт → 0, сб → 1, … чт → 6
+  const friday = Date.UTC(msk.getUTCFullYear(), msk.getUTCMonth(), msk.getUTCDate() - sinceFri) - 3 * 3600 * 1000;
+  return !lastDigestAt || new Date(lastDigestAt).getTime() < friday;
 }
 
 // Сколько прогонов подряд (включая текущий) источник падал. previous — отчёты прошлых прогонов, новые первыми.
@@ -28,8 +38,14 @@ function errorStreak(sourceId, previous) {
   return n;
 }
 
+// Проблема — то, что требует внимания владельца: падение, сбой нейросети, источник сломан N прогонов подряд.
+// Разовая ошибка сети и пустой источник — не повод писать (сбор теперь ежечасный).
 function hasProblems(report) {
-  return Boolean(report.fatal) || (report.llm?.failed || 0) > 0 || report.sources.some((s) => s.status === 'error' || s.status === 'empty');
+  return (
+    Boolean(report.fatal) ||
+    (report.llm?.failed || 0) > 0 ||
+    report.sources.some((s) => s.status === 'error' && (s.errorStreak || 1) >= BROKEN_STREAK)
+  );
 }
 
 // every — после каждого прогона; errors — только когда что-то не так. daily — Фаза 4 (пока как every).
@@ -54,7 +70,6 @@ function formatReport(report) {
       const streak = s.errorStreak >= BROKEN_STREAK ? ` · ❗ сломан ${s.errorStreak} прогонов подряд` : '';
       lines.push(`  ❌ ${s.name} — ${s.error}${streak}`);
     }
-    for (const s of by('empty')) lines.push(`  ⚠️ ${s.name} — 0 записей`);
   }
   const pending = by('pending');
   if (pending.length) {
@@ -71,8 +86,6 @@ function formatReport(report) {
       else if (counts.news !== undefined) parts.push(`${counts.news} признаны новостями`);
       lines.push(`Записи: ${parts.join(' · ')}`);
     }
-    const fresh = sources.filter((s) => s.fresh > 0).sort((a, b) => b.fresh - a.fresh);
-    if (fresh.length) lines.push(`Новые по источникам: ${fresh.map((s) => `${s.name} ${s.fresh}`).join(' · ')}`);
     if (counts.storiesNew !== undefined) {
       const l = counts.labels || {};
       lines.push(
@@ -81,7 +94,8 @@ function formatReport(report) {
     }
     if (counts.sent !== undefined) {
       const changes = counts.labelChanges ? ` · ${counts.labelChanges} смен меток` : '';
-      lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'историй в дайджесте' : 'срочных'}${changes}`);
+      const dig = counts.digest !== undefined ? ` · дайджест недели: ${counts.digest} историй` : '';
+      lines.push(`Отправлено: ${counts.sent} ${mode === 'digest' ? 'историй в дайджесте' : 'срочных'}${changes}${dig}`);
     }
   }
   if (llm && llm.primary + llm.fallback + llm.failed > 0) {
@@ -93,4 +107,4 @@ function formatReport(report) {
   return lines.join('\n');
 }
 
-module.exports = { formatReport, shouldSendReport, hasProblems, isQuietHours, errorStreak, fmtMsk, BROKEN_STREAK };
+module.exports = { formatReport, shouldSendReport, hasProblems, isQuietHours, digestDue, errorStreak, fmtMsk, BROKEN_STREAK };
