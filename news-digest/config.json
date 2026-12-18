@@ -225,6 +225,24 @@
       "via": "google-news"
     },
     {
+      "id": "rn365",
+      "name": "RacingNews365",
+      "type": "rss",
+      "url": "https://racingnews365.com/feed/news.xml",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
+      "id": "skysports",
+      "name": "Sky Sports F1",
+      "type": "rss",
+      "url": "https://www.skysports.com/rss/12433",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "en"
+    },
+    {
       "id": "autoracer",
       "name": "AutoRacer.it",
       "type": "rss",
@@ -260,6 +278,16 @@
       "lang": "it",
       "tier": "rumour",
       "group": "it"
+    },
+    {
+      "id": "sky_it",
+      "name": "Sky Sport Italia",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:sport.sky.it/formula-1+when:7d&hl=it&gl=IT&ceid=IT:it",
+      "lang": "it",
+      "tier": "trusted",
+      "group": "it",
+      "via": "google-news"
     },
     {
       "id": "dailymail",
