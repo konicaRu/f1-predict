@@ -225,6 +225,8 @@ GitHub опаздывает с кронами на часы и пропуска�
 | EN | The Race, Autosport / Motorsport.com, BBC Sport, Sky Sports F1, RaceFans, RacingNews365 | trusted |
 | US | RACER, ESPN F1, The Athletic (анонсы), AP | trusted |
 | NL | De Telegraaf | trusted |
+| NL/EN слухи | Formule1.nl, GPblog | rumour |
+| FR | L'Équipe | trusted |
 | IT | La Gazzetta dello Sport, Corriere dello Sport, Sky Sport Italia, AutoRacer.it | trusted |
 | IT слухи | Formula1.it | rumour |
 | Сигнал | PlanetF1, Reddit r/formula1 | signal |
@@ -244,6 +246,8 @@ GitHub опаздывает с кронами на часы и пропуска�
 
 - **2026-12-09** — первая версия по итогам обсуждения.
 - **2026-12-09** — D12: отчёт о работе агента в личку после каждого прогона.
+- **2026-12-18** — Из разбора bashmakov_v_racing, fast_racing_f1, evkus, vroomChat: L'Équipe (trusted), GPblog и
+  Formule1.nl (rumour) — 65 источников.
 - **2026-12-18** — Из разбора каналов f1button и Simply Formula: Sky Sports F1, RacingNews365, Sky Sport Italia
   (62 источника). Сами каналы-пересказчики не подключаем — только их первоисточники.
 - **2026-12-16** — Италия: Gazzetta, Corriere dello Sport, AutoRacer.it, Formula1.it (59 источников);

@@ -2,7 +2,7 @@
 
 > Устройство агента. ✅ — работает, без отметки — запланировано; статус по фазам — в `PLAN.md`.
 > Состояние на 2026-12-16: сборщики `rss`, `telegram`, `bluesky`, дедуп, нейросеть (отбор, истории, саммари),
-> метки, срочное, дайджест, отчёт о прогоне; 62 источника; сбор каждый час, тихие часы 23:00–09:00 МСК.
+> метки, срочное, дайджест, отчёт о прогоне; 65 источников; сбор каждый час, тихие часы 23:00–09:00 МСК.
 > Общая архитектура проекта — `../ARCHITECTURE.md`.
 
 ## Назначение
@@ -70,7 +70,7 @@ flowchart LR
 | `publish/report.js` ✅ | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
 | `run.js` ✅ | точка входа: `node run.js collect\|digest\|llmcheck [--dry-run]`; реестр `COLLECTORS = { rss, telegram, bluesky }` по `type` источника |
 
-## Источники (62, `config.json`)
+## Источники (65, `config.json`)
 
 | Группа (`group`) | Сборщик | Источники | `tier` |
 |---|---|---|---|
@@ -78,6 +78,8 @@ flowchart LR
 | `team` | Google News / rss | сайты 11 команд: McLaren, Ferrari, Red Bull, Mercedes, Aston Martin, Alpine, Williams, Racing Bulls, Audi, Cadillac (поиск по домену), Haas (свой RSS) | official |
 | `de` | rss / Google News | AMuS, Motorsport-Total, Motorsport-Magazin, Motorsport.com DE, Speedweek, Blick, F1-Insider, Bild | trusted / rumour |
 | `en`, `us`, `nl` | rss / Google News | The Race, Autosport, Motorsport.com, BBC, RaceFans, PlanetF1 (signal), RACER, ESPN, The Athletic, AP, De Telegraaf (поиск по заголовкам), Sky Sports F1, RacingNews365 | trusted |
+| | | GPblog (Google News, своего RSS нет), Formule1.nl — пересказы | rumour |
+| `fr` | rss | L'Équipe | trusted |
 | `it` | rss / Google News | Gazzetta (Google News по разделу — свой RSS заброшен с 2023), Corriere dello Sport, Sky Sport Italia (Google News по разделу), AutoRacer.it | trusted |
 | | | Formula1.it (пересказы и мнения) | rumour |
 | `tabloid` | rss / Google News | Daily Mail, The Sun (поиск по заголовкам), Express | rumour |
@@ -165,9 +167,9 @@ RLS включён, политик для `anon`/`authenticated` нет: дос�
 
 - X/Twitter и Facebook не читаются (решение D3 в `PLAN.md`).
 - Instagram видит только профессиональные аккаунты.
-- 22 источника читаются через RSS-поиск Google News по сайту: 10 сайтов команд (своего RSS нет — 404/500;
-  у Alpine, Ferrari, Racing Bulls, Cadillac записей мало — Google их слабо индексирует) и 12 изданий (ссылки ведут через переадресацию Google):
-  без своего RSS — AMuS, Speedweek, Bild, The Athletic, AP, De Telegraaf, The Sun, Express, Gazzetta (свой заброшен), Sky Sport Italia (своего нет); RaceFans и
+- 23 источника читаются через RSS-поиск Google News по сайту: 10 сайтов команд (своего RSS нет — 404/500;
+  у Alpine, Ferrari, Racing Bulls, Cadillac записей мало — Google их слабо индексирует) и 13 изданий (ссылки ведут через переадресацию Google):
+  без своего RSS — AMuS, Speedweek, Bild, The Athletic, AP, De Telegraaf, The Sun, Express, Gazzetta (свой заброшен), Sky Sport Italia и GPblog (своего нет); RaceFans и
   ESPN — их RSS с серверов GitHub не отдаётся (403 / не RSS), с ПК — работает.
 - Telegram: только публичные каналы с веб-превью; посты без текста (фото/видео) пропускаются до vision.
 - YouTube: в межсезонье почти одно закулисье — нейросеть отсеивает как «не новость».

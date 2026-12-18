@@ -1,5 +1,5 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|it|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|it|fr|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
   "report_mode": "errors",
   "urgent_per_day": 2,
   "max_age_days": 3,
@@ -222,6 +222,34 @@
       "lang": "nl",
       "tier": "trusted",
       "group": "nl",
+      "via": "google-news"
+    },
+    {
+      "id": "lequipe",
+      "name": "L'Équipe",
+      "type": "rss",
+      "url": "https://dwh.lequipe.fr/api/edito/rss?path=/Formule-1/",
+      "lang": "fr",
+      "tier": "trusted",
+      "group": "fr"
+    },
+    {
+      "id": "formule1_nl",
+      "name": "Formule1.nl",
+      "type": "rss",
+      "url": "https://www.formule1.nl/feed/",
+      "lang": "nl",
+      "tier": "rumour",
+      "group": "nl"
+    },
+    {
+      "id": "gpblog",
+      "name": "GPblog",
+      "type": "rss",
+      "url": "https://news.google.com/rss/search?q=site:gpblog.com/en+when:7d&hl=en-GB&gl=GB&ceid=GB:en",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "en",
       "via": "google-news"
     },
     {

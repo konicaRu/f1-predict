@@ -3,7 +3,8 @@
 ## 2026-12-18 — news-digest: первоисточники из Telegram-каналов
 
 Разобрали f1button, Simply Formula и «Вестник Формул» — на кого ссылаются. Добавлены Sky Sports F1,
-RacingNews365, Sky Sport Italia (62 источника); сами каналы не подключаем. Подробно — `news-digest/MEMORY.md`.
+RacingNews365, Sky Sport Italia; из второй пачки (bashmakov, fast_racing_f1, evkus, vroomChat) — L'Équipe,
+GPblog, Formule1.nl. 65 источников; сами каналы не подключаем. Подробно — `news-digest/MEMORY.md`.
 
 ## 2026-12-16 (вторая часть) — news-digest: Италия
 

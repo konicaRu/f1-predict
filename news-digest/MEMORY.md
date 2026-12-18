@@ -229,3 +229,10 @@ The Sun по `site:… F1` давал 100 записей, Ф1 из них 16 →
 - «Вестник Формул» (368): источник указан в 20 постах; новых для Ф1 нет (ван Харен, Кенни — IndyCar,
   Semafor — бизнес); в основном младшие и российские серии.
 - 62 источника; dry-run с ПК — 3 новых ок.
+- Вторая пачка: bashmakov_v_racing (132; ралли/WEC/РФ, по Ф1 — Autosport, AutoRacer), fast_racing_f1 (207; больше
+  всех ссылок: The Race, RN365, Autosport, PlanetF1, BBC, GPblog, Formule1.nl, «Экип»), evkus (276; The Race,
+  колонки «Чемпионата», «Экип», GPblog), vroomChat (234; чат, всё уже есть). Добавлены L'Équipe
+  (`dwh.lequipe.fr/api/edito/rss?path=/Formule-1/`, trusted, группа `fr`), GPblog (Google News `site:gpblog.com/en`,
+  свой RSS 404; rumour), Formule1.nl (`/feed/`, rumour). Не взяты: «Чемпионат» (колонки-оценки), X-аккаунты,
+  Мэт Кох (X), WSJ. Счётчик L'Équipe в `tg-mentions` завышен — «экипаж/экипировка», регэксп грубый.
+- 65 источников; dry-run с ПК — 3 новых ок.
