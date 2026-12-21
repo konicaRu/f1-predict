@@ -1,6 +1,7 @@
 // Сборщик Bluesky: лента автора через публичный API (public.api.bsky.app) — без ключей и аккаунта.
 // parseFeed — чистая функция (тесты в bluesky.test.js), collectBluesky — сеть.
 const { titleOf } = require('./telegram');
+const { findXStatuses } = require('../pipeline/xlinks');
 
 const API = 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed';
 const UA = 'F1NewsDigest/1.0 (+https://github.com/konicaRu/f1-predict)';
@@ -30,13 +31,17 @@ function parseFeed(json) {
     const text = [own, linkText].filter(Boolean).join('\n').trim();
     if (!text) continue;
     const date = rec.createdAt ? new Date(rec.createdAt) : null;
-    items.push({
+    const item = {
       url: postUrl(post),
       title: titleOf(own || ext.title),
       text: text.slice(0, MAX_TEXT),
       image_url: images[0]?.thumb || ext?.thumb || null,
       published_at: date && !Number.isNaN(date.getTime()) ? date : null,
-    });
+    };
+    const facetLinks = (rec.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri));
+    const x = findXStatuses(ext?.uri, ...facetLinks, own);
+    if (x.length) item.x_links = x;
+    items.push(item);
   }
   return items;
 }

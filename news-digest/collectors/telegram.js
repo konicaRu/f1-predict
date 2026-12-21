@@ -1,6 +1,7 @@
 // Сборщик публичных Telegram-каналов через веб-превью t.me/s/<канал> — без ключей и аккаунта.
 // parseChannel — чистая функция (тесты в telegram.test.js), collectTelegram — сеть.
 const { cleanText } = require('./rss');
+const { findXStatuses } = require('../pipeline/xlinks');
 
 const UA = 'Mozilla/5.0 (compatible; F1NewsDigest/1.0; +https://github.com/konicaRu/f1-predict)';
 const TIMEOUT_MS = 20000;
@@ -32,13 +33,17 @@ function parseChannel(html) {
     const dt = (b.match(/<time[^>]*datetime="([^"]+)"/) || [])[1];
     const date = dt ? new Date(dt) : null;
     const img = (b.match(/tgme_widget_message_photo_wrap[^>]*background-image:url\('([^']+)'\)/) || [])[1] || null;
-    items.push({
+    const item = {
       url: `https://t.me/${post}`,
       title: titleOf(lines[0]),
       text: text.slice(0, MAX_TEXT),
       image_url: img,
       published_at: date && !Number.isNaN(date.getTime()) ? date : null,
-    });
+    };
+    // Ссылки на посты X — в href (текст ссылки часто просто слово); текст подставит pipeline/xlinks.
+    const x = findXStatuses(m[1].replace(/&amp;/g, '&'));
+    if (x.length) item.x_links = x;
+    items.push(item);
   }
   return items;
 }

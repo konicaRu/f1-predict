@@ -1,6 +1,7 @@
 // Сборщик RSS 2.0 / Atom без зависимостей (YAGNI, D11): ленты изданий простые, полноценный
 // XML-парсер не нужен. parseFeed — чистая функция (тесты в rss.test.js), collectRss — сеть.
 
+const { findXStatuses } = require('../pipeline/xlinks');
 const UA = 'Mozilla/5.0 (compatible; F1NewsDigest/1.0; +https://github.com/konicaRu/f1-predict)';
 const TIMEOUT_MS = 20000;
 const MAX_TEXT = 1500; // анонса хватает нейросети; полный текст статей не храним
@@ -71,13 +72,15 @@ function parseFeed(xml) {
     const url = isAtom ? atomLink(b) : cleanText(tag(b, 'link')) || cleanText(tag(b, 'guid'));
     if (!title || !/^https?:\/\//i.test(url)) continue;
     // YouTube (Atom) кладёт описание видео в media:description.
-    const text = cleanText(
-      isAtom ? tag(b, 'summary') || tag(b, 'content') || tag(b, 'media:description') : tag(b, 'description') || tag(b, 'content:encoded'),
-    );
+    const raw = isAtom ? tag(b, 'summary') || tag(b, 'content') || tag(b, 'media:description') : tag(b, 'description') || tag(b, 'content:encoded');
+    const text = cleanText(raw);
     const date = isAtom
       ? parseDate(tag(b, 'published') || tag(b, 'updated'))
       : parseDate(tag(b, 'pubDate') || tag(b, 'dc:date'));
-    items.push({ url, title, text: text.slice(0, MAX_TEXT), image_url: imageOf(b), published_at: date });
+    const item = { url, title, text: text.slice(0, MAX_TEXT), image_url: imageOf(b), published_at: date };
+    const x = findXStatuses(url, decodeEntities(unwrapCdata(raw))); // встроенные посты X — текст подставит pipeline/xlinks
+    if (x.length) item.x_links = x;
+    items.push(item);
   }
   return items;
 }

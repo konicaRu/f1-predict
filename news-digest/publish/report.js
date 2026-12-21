@@ -86,6 +86,7 @@ function formatReport(report) {
       else if (counts.news !== undefined) parts.push(`${counts.news} признаны новостями`);
       lines.push(`Записи: ${parts.join(' · ')}`);
     }
+    if (counts.x) lines.push(`Посты X по ссылкам: ${counts.x.added} из ${counts.x.found} подставлено${counts.x.failed ? ` · ${counts.x.failed} недоступно` : ''}`);
     if (counts.storiesNew !== undefined) {
       const l = counts.labels || {};
       lines.push(

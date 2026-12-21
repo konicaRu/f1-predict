@@ -52,7 +52,9 @@ function prepare(items, { maxAgeDays, now = new Date() }) {
 }
 
 // → { found, old, duplicates, fresh }
-async function storeItems(q, source, items, { maxAgeDays }) {
+// enrich(fresh) — необязательный шаг перед вставкой (подстановка постов X): только для новых записей,
+// чтобы не ходить в сеть за уже известными.
+async function storeItems(q, source, items, { maxAgeDays, enrich }) {
   const prep = prepare(items, { maxAgeDays });
   const stats = { found: items.length, old: prep.old, duplicates: prep.duplicates, fresh: 0 };
   if (!prep.candidates.length) return stats;
@@ -66,6 +68,7 @@ async function storeItems(q, source, items, { maxAgeDays }) {
   const fresh = prep.candidates.filter((c) => !known.has(c.url) && !known.has(c.title_hash));
   stats.duplicates += prep.candidates.length - fresh.length;
   if (!fresh.length) return stats;
+  if (enrich) await enrich(fresh);
 
   // Одна вставка на источник; on conflict — страховка от гонки двух прогонов.
   const { rowCount } = await q(

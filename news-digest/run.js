@@ -16,6 +16,7 @@ const { collectRss } = require('./collectors/rss');
 const { collectTelegram } = require('./collectors/telegram');
 const { collectBluesky } = require('./collectors/bluesky');
 const { storeItems } = require('./pipeline/dedup');
+const { createXEnricher } = require('./pipeline/xlinks');
 
 // Сборщики по типу источника: async (source) => [{ url, title, text, image_url, published_at }].
 // Тип без сборщика попадает в отчёт как «ждёт сборщика».
@@ -45,14 +46,14 @@ async function fetchSource(source) {
 
 // Запись в БД — строго по очереди: у pg одно соединение, а ретрай обрыва в q() закрывает его
 // и убивал бы параллельные запросы соседних источников (живьём 2026-12-09: 4 источника разом).
-async function storeSource(source, fetched, { dryRun }) {
+async function storeSource(source, fetched, { dryRun, enrich }) {
   const base = { id: source.id, name: source.name, type: source.type };
   if (fetched.status !== 'fetched') return { ...base, ...fetched };
   const items = fetched.items;
   if (!items.length) return { ...base, status: 'empty', found: 0, fresh: 0 };
   if (dryRun) return { ...base, status: 'ok', found: items.length, fresh: 0, duplicates: 0, old: 0 };
   try {
-    const stats = await storeItems(q, source, items, { maxAgeDays: config.max_age_days });
+    const stats = await storeItems(q, source, items, { maxAgeDays: config.max_age_days, enrich });
     return { ...base, status: 'ok', ...stats };
   } catch (e) {
     return { ...base, status: 'error', found: items.length, error: `запись в БД: ${e.message.slice(0, 180)}` };
@@ -79,14 +80,16 @@ async function collect(report, { dryRun }) {
     batch.forEach((s, k) => fetched.set(s.id, out[k]));
   }
   await gnDone;
+  const x = createXEnricher();
   for (const s of config.sources) {
-    const r = await storeSource(s, fetched.get(s.id), { dryRun });
+    const r = await storeSource(s, fetched.get(s.id), { dryRun, enrich: x.enrich });
     console.error(`· ${s.id}: ${r.status}${r.fresh !== undefined ? ` +${r.fresh}` : ''}${r.error ? ` (${r.error})` : ''}`); // прогресс в лог Actions
     report.sources.push(r);
   }
   for (const s of report.sources) if (s.status === 'error') s.errorStreak = errorStreak(s.id, previous);
   const sum = (k) => report.sources.reduce((a, s) => a + (s[k] || 0), 0);
   report.counts = { found: sum('found'), fresh: sum('fresh'), duplicates: sum('duplicates'), old: sum('old'), maxAgeDays: config.max_age_days };
+  if (x.stats.found) report.counts.x = x.stats;
   if (dryRun) {
     report.notes.push(`dry-run: найдено ${report.counts.found} записей, в БД не писали`);
     return;
