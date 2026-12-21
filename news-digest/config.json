@@ -3,7 +3,7 @@
   "report_mode": "errors",
   "urgent_per_day": 2,
   "max_age_days": 3,
-  "urgent_importance": 5,
+  "urgent_importance": 4,
   "urgent_max_age_hours": 36,
   "digest_size": 8,
   "triage": {
