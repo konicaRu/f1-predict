@@ -1,5 +1,5 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { buildMessage, isQuietHours } from './format.ts';
+import { buildMessage, isQuietHours, toBase64 } from './format.ts';
 
 Deno.test('buildMessage: registration', () => {
   const text = buildMessage({ event_type: 'registration', display_name: 'Дима' });
@@ -45,12 +45,12 @@ Deno.test('isQuietHours: 10:00 МСК (07:00 UTC) -> не тихо', () => {
   assertEquals(isQuietHours(new Date('2026-08-06T07:00:00Z')), false);
 });
 
-Deno.test('isQuietHours: 21:59 МСК (18:59 UTC) -> не тихо', () => {
-  assertEquals(isQuietHours(new Date('2026-08-06T18:59:00Z')), false);
+Deno.test('isQuietHours: 20:59 МСК (17:59 UTC) -> не тихо', () => {
+  assertEquals(isQuietHours(new Date('2026-08-06T17:59:00Z')), false);
 });
 
-Deno.test('isQuietHours: 22:00 МСК (19:00 UTC) -> тихо', () => {
-  assertEquals(isQuietHours(new Date('2026-08-06T19:00:00Z')), true);
+Deno.test('isQuietHours: 21:00 МСК (18:00 UTC) -> тихо', () => {
+  assertEquals(isQuietHours(new Date('2026-08-06T18:00:00Z')), true);
 });
 
 Deno.test('isQuietHours: 00:00 МСК (21:00 UTC предыдущего дня) -> тихо', () => {
@@ -127,4 +127,9 @@ Deno.test('buildMessage: pool_change — экранирует HTML в имени
     text,
     '🔄 Belgian &amp; Dutch Grand Prix: &lt;script&gt;Тест&lt;/script&gt; (&lt;X&gt;) добавлен в состав.',
   );
+});
+
+Deno.test('toBase64: картинка больше одного куска восстанавливается без потерь', () => {
+  const bytes = Uint8Array.from({ length: 100_000 }, (_, i) => i % 256);
+  assertEquals(Uint8Array.from(atob(toBase64(bytes)), (c) => c.charCodeAt(0)), bytes);
 });

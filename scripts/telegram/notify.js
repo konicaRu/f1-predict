@@ -1,4 +1,5 @@
 const { q, close, recordRun, sendTelegram, sendTelegramPhotoBase64, sendTelegramDossier, readEnv } = require('./lib');
+const { isQuietHours } = require('./quiet-hours');
 const { loadDossier } = require('./dossier');
 const { buildDossierMessage } = require('./dossier-message');
 
@@ -469,32 +470,28 @@ async function remind() {
 
 async function adminflush() {
   const adminChatId = readEnv('TELEGRAM_ADMIN_CHAT_ID');
-  const { rows } = await q('select id, text, photo_b64 from admin_notification_queue order by created_at');
+  const { rows } = await q(`select id, text, photo_b64, to_jsonb(a)->>'chat' as chat from admin_notification_queue a order by id`);
   if (rows.length === 0) {
     console.log('adminflush: очередь пуста');
     return;
   }
   for (const row of rows) {
+    // 'general' — сообщение для общего чата лиги, отложенное ночью (миграция 0036); иначе админу.
+    const chatId = row.chat === 'general' ? readEnv('TELEGRAM_CHAT_ID') : adminChatId;
     if (row.photo_b64) {
       // Баннер к прогнозу (0031). Не прошло фото — досылаем хотя бы текст: уведомление важнее картинки.
       try {
-        await sendTelegramPhotoBase64(row.photo_b64, row.text, adminChatId);
+        await sendTelegramPhotoBase64(row.photo_b64, row.text, chatId);
       } catch (e) {
         console.warn(`adminflush: баннер не отправился (${e.message}), шлю текстом`);
-        await sendTelegram(row.text, adminChatId);
+        await sendTelegram(row.text, chatId);
       }
     } else {
-      await sendTelegram(row.text, adminChatId);
+      await sendTelegram(row.text, chatId);
     }
     await q('delete from admin_notification_queue where id = $1', [row.id]);
   }
   console.log(`adminflush: отправлено и удалено ${rows.length}`);
-}
-
-// Тихие часы для тревог — 23:00-10:00 МСК, как у сторожа (supabase/functions/watchdog/checks.ts).
-function isAlertQuietHours(date = new Date()) {
-  const h = Number(date.toLocaleString('en-GB', { timeZone: 'Europe/Moscow', hour: '2-digit', hourCycle: 'h23' }));
-  return h >= 23 || h < 10;
 }
 
 function toMskDateTime(iso) {
@@ -531,10 +528,21 @@ async function checkWatchdogAlive(now = new Date()) {
     "select id, notified_at from watchdog_incidents where key = 'watchdog_silent' and resolved_at is null",
   );
   const incident = open[0];
-  if (!incident || isAlertQuietHours(now)) return;
+  if (!incident || isQuietHours(now)) return;
   if (incident.notified_at && now - new Date(incident.notified_at) < ALERT_REMIND_MS) return;
   await sendTelegram(`🚨 <b>Сторож F1 Predict</b>\n\n🔴 ${escapeHtml(details)}`, readEnv('TELEGRAM_ADMIN_CHAT_ID'));
   await q('update watchdog_incidents set notified_at = now() where id = $1', [incident.id]);
+}
+
+async function tryAiPlayer(warnings) {
+  try {
+    const { main: runAiPlayer } = require('../ai-player/predict.js');
+    const aiWarnings = (await runAiPlayer()) || [];
+    warnings.push(...aiWarnings.map((w) => `aiplayer: ${w}`));
+  } catch (e) {
+    console.warn('aiplayer: сорвался целиком, продолжаем основной режим:', e.message);
+    warnings.push(`aiplayer: ${e.message}`);
+  }
 }
 
 async function main() {
@@ -550,6 +558,17 @@ async function main() {
   const warnings = [];
   try {
     await ensureCurrentWeekOpen();
+    // Ночью не шлём ничего: ни в общий чат, ни админу. Анонс, итоги, очередь и напоминание о дедлайне
+    // помечаются только после отправки, поэтому их пришлёт первый же дневной прогон. Пульс пишем под
+    // своим именем: 'notify:deadline' означал бы, что напоминание сегодня ушло. Запуск руками — просьба
+    // владельца, его не ограничиваем.
+    if (isQuietHours() && process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch') {
+      console.log(`${mode}: тихие часы 21:00-10:00 МСК — отправим днём`);
+      // Прогноз GridBot ждать утра не должен (дедлайн); его объяснение ночью в чат не уходит.
+      if (mode === 'raceweek' || mode === 'deadline') await tryAiPlayer(warnings);
+      await recordRun('notify:quiet', true, warnings);
+      return;
+    }
     await raceweek({ warnings }); // идемпотентна — подстраховка, если понедельничный слот пропал (см. её комментарий)
     // Раньше очередь разгружал только один крон-слот раз в сутки (07:05 UTC) — если именно он
     // пропадал (баг GitHub Actions, см. MEMORY.md; живьём поймано 2026-10-08: пропало ~4 часа
@@ -576,14 +595,7 @@ async function main() {
       // слот пропадал (баг GitHub Actions, см. MEMORY.md, живьём поймано 2026-09-23), GridBot молча
       // не участвовал в гонке. Теперь зовём на каждом raceweek/deadline прогоне (их 5 в неделю) —
       // сам no-op, если уже поставил прогноз или дедлайн прошёл (гейты внутри predict.js main()).
-      try {
-        const { main: runAiPlayer } = require('../ai-player/predict.js');
-        const aiWarnings = (await runAiPlayer()) || [];
-        warnings.push(...aiWarnings.map((w) => `aiplayer: ${w}`));
-      } catch (e) {
-        console.warn('aiplayer: сорвался целиком, продолжаем основной режим:', e.message);
-        warnings.push(`aiplayer: ${e.message}`);
-      }
+      await tryAiPlayer(warnings);
     }
     if (mode !== 'deadline') {
       try {
@@ -617,4 +629,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { raceweek, deadline, deadlineCatchUpDue, mskWeekday, isDeadlineDayMsk, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };
+module.exports = { raceweek, deadline, deadlineCatchUpDue, mskWeekday, isDeadlineDayMsk, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff };

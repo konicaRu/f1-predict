@@ -54,12 +54,12 @@ test('режим errors: молчим при разовой ошибке и пу
   assert.equal(shouldSendReport('every', { ...base, sources: [{ status: 'ok' }] }), true);
 });
 
-test('тихие часы 23:00-09:00 МСК', () => {
-  assert.equal(isQuietHours(new Date('2026-12-09T19:59:00Z')), false); // 22:59 МСК
-  assert.equal(isQuietHours(new Date('2026-12-09T20:00:00Z')), true); // 23:00
+test('тихие часы 21:00-10:00 МСК', () => {
+  assert.equal(isQuietHours(new Date('2026-12-09T17:59:00Z')), false); // 20:59 МСК
+  assert.equal(isQuietHours(new Date('2026-12-09T18:00:00Z')), true); // 21:00
   assert.equal(isQuietHours(new Date('2026-12-09T03:17:00Z')), true); // 06:17
-  assert.equal(isQuietHours(new Date('2026-12-09T05:59:00Z')), true); // 08:59
-  assert.equal(isQuietHours(new Date('2026-12-09T06:00:00Z')), false); // 09:00
+  assert.equal(isQuietHours(new Date('2026-12-09T06:59:00Z')), true); // 09:59
+  assert.equal(isQuietHours(new Date('2026-12-09T07:00:00Z')), false); // 10:00
 });
 
 test('digestDue: с пятницы 00:00 МСК, раз в неделю, опоздавший — догоняет', () => {

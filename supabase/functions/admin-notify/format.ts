@@ -36,6 +36,7 @@ export function buildMessage(event: ResolvedEvent): string {
   }
 }
 
+// Тихие часы — 21:00-10:00 МСК, единые для всех уведомлений (решение пользователя 2026-12-23).
 export function isQuietHours(date: Date): boolean {
   const formatted = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Europe/Moscow',
@@ -43,5 +44,12 @@ export function isQuietHours(date: Date): boolean {
     hourCycle: 'h23',
   }).format(date);
   const mskHour = Number(formatted);
-  return mskHour < 10 || mskHour >= 22;
+  return mskHour < 10 || mskHour >= 21;
+}
+
+// Картинка для очереди (admin_notification_queue.photo_b64). Кусками: у fromCharCode предел аргументов.
+export function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
 }

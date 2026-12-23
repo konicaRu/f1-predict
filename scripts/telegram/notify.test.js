@@ -1,4 +1,5 @@
-const { mskWeekday, isDeadlineDayMsk, deadlineCatchUpDue, isAlertQuietHours, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff } = require('./notify');
+const { mskWeekday, isDeadlineDayMsk, deadlineCatchUpDue, notVotedNames, podiumText, roundWinnerLine, rankStandings, predictButton, diffPoolAdditions, resultDiff } = require('./notify');
+const { isQuietHours } = require('./quiet-hours');
 
 function check(name, actual, expected) {
   const ok = JSON.stringify(actual) === JSON.stringify(expected);
@@ -141,11 +142,12 @@ if (!check(
   [],
 )) fail++;
 
-// Тихие часы тревог сторожа — 23:00-10:00 МСК (МСК = UTC+3).
-if (!check('isAlertQuietHours: 22:59 МСК — можно', isAlertQuietHours(new Date('2026-10-08T19:59:00Z')), false)) fail++;
-if (!check('isAlertQuietHours: 23:00 МСК — тихо', isAlertQuietHours(new Date('2026-10-08T20:00:00Z')), true)) fail++;
-if (!check('isAlertQuietHours: 09:59 МСК — тихо', isAlertQuietHours(new Date('2026-10-08T06:59:00Z')), true)) fail++;
-if (!check('isAlertQuietHours: 10:00 МСК — можно', isAlertQuietHours(new Date('2026-10-08T07:00:00Z')), false)) fail++;
+// Тихие часы — 21:00-10:00 МСК (МСК = UTC+3).
+if (!check('isQuietHours: 20:59 МСК — можно', isQuietHours(new Date('2026-10-08T17:59:00Z')), false)) fail++;
+if (!check('isQuietHours: 21:00 МСК — тихо', isQuietHours(new Date('2026-10-08T18:00:00Z')), true)) fail++;
+if (!check('isQuietHours: 00:30 МСК — тихо', isQuietHours(new Date('2026-10-08T21:30:00Z')), true)) fail++;
+if (!check('isQuietHours: 09:59 МСК — тихо', isQuietHours(new Date('2026-10-08T06:59:00Z')), true)) fail++;
+if (!check('isQuietHours: 10:00 МСК — можно', isQuietHours(new Date('2026-10-08T07:00:00Z')), false)) fail++;
 
 // Пересмотр результата после штрафа — реальный случай Монако 2026 (Гасли 3 → 7).
 const monCodes = new Map([['gas', 'GAS'], ['had', 'HAD'], ['pia', 'PIA'], ['law', 'LAW'], ['lin', 'LIN'], ['x', 'X'], ['y', 'Y']]);

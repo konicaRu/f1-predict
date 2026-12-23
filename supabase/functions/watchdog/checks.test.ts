@@ -37,9 +37,9 @@ function race(over: Partial<WatchedRace> = {}): WatchedRace {
 
 const keys = (s: Snapshot) => evaluate(s).map((f) => f.key).sort();
 
-Deno.test('isAlertQuietHours: 22:59 МСК — можно, 23:00 — тихо', () => {
-  assertEquals(isAlertQuietHours(new Date('2026-10-08T19:59:00Z')), false);
-  assertEquals(isAlertQuietHours(new Date('2026-10-08T20:00:00Z')), true);
+Deno.test('isAlertQuietHours: 20:59 МСК — можно, 21:00 — тихо', () => {
+  assertEquals(isAlertQuietHours(new Date('2026-10-08T17:59:00Z')), false);
+  assertEquals(isAlertQuietHours(new Date('2026-10-08T18:00:00Z')), true);
 });
 
 Deno.test('isAlertQuietHours: 09:59 МСК — тихо, 10:00 — можно', () => {

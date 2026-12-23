@@ -1,6 +1,6 @@
 // supabase/functions/admin-notify/index.ts
 import { withSupabase } from 'npm:@supabase/server';
-import { buildMessage, isQuietHours } from './format.ts';
+import { buildMessage, isQuietHours, toBase64 } from './format.ts';
 import type { ResolvedEvent } from './format.ts';
 import { generateScene, makeThanksImage } from './banner.ts';
 
@@ -226,10 +226,17 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
 
   const text = buildMessage(resolved);
 
-  // pool_change — редкое и важное для игроков сообщение (замена/травма пилота), в отличие от
-  // registration/prediction (породивших правило тихих часов) откладывать на утро не нужно —
-  // уходит в общий чат сразу и безусловно, независимо от тихих часов админ-чата ниже.
-  if (resolved.event_type === 'pool_change') {
+  // Ночью в общий чат тоже не пишем (решение пользователя 2026-12-23, для всех сообщений): кладём
+  // в очередь с chat='general', утром её разошлёт adminflush (scripts/telegram/notify.js).
+  const quiet = isQuietHours(new Date());
+  const queue = (row: { text: string; photo_b64: string | null; chat: 'admin' | 'general' }) =>
+    (supabaseAdmin.from('admin_notification_queue') as any).insert(row);
+
+  // pool_change — важное для игроков сообщение (замена/травма пилота): днём сразу, ночью в очередь.
+  if (resolved.event_type === 'pool_change' && quiet) {
+    const { error } = await queue({ text, photo_b64: null, chat: 'general' });
+    if (error) warnings.push(`замена пилота не легла в очередь общего чата: ${error.message}`);
+  } else if (resolved.event_type === 'pool_change') {
     const generalChatId = Deno.env.get('TELEGRAM_CHAT_ID');
     if (!generalChatId) {
       return Response.json({ error: 'TELEGRAM_CHAT_ID не настроен' }, { status: 500 });
@@ -248,14 +255,17 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
     }
   }
 
-  // «Спасибо за прогноз» (баннер, а без него — текст) уходит в ОБЩИЙ чат лиги сразу, без тихих
-  // часов (решение пользователя 2026-12-03; раньше баннер видел только админ). Только при готовом
+  // «Спасибо за прогноз» (баннер, а без него — текст) уходит в ОБЩИЙ чат лиги: днём сразу,
+  // ночью в очередь на утро. Только при готовом
   // баннере: он гарантирует, что прогноз реально есть в БД (эндпоинт открыт под anon-ключом, и
   // выдуманное событие не должно попасть в общий чат). Сорвалась генерация — общий чат молчит,
   // админ получает текст, сторож — предупреждение. Содержимого прогноза
   // в сообщении нет — только имя и гонка, слепой прогноз не страдает. Админу остаётся текст.
   // Повтор извне не задублирует баннер: makeBanner() пускает один заказ на пару (user, race).
-  if (resolved.event_type === 'prediction' && banner) {
+  if (resolved.event_type === 'prediction' && banner && quiet) {
+    const { error } = await queue({ text, photo_b64: toBase64(banner), chat: 'general' });
+    if (error) warnings.push(`«Спасибо за прогноз» не легло в очередь общего чата: ${error.message}`);
+  } else if (resolved.event_type === 'prediction' && banner) {
     const generalChatId = Deno.env.get('TELEGRAM_CHAT_ID');
     if (!generalChatId) {
       warnings.push('TELEGRAM_CHAT_ID не настроен — «Спасибо за прогноз» не ушло в общий чат');
@@ -270,8 +280,8 @@ async function handle(req: Request, ctx: any, warnings: string[]): Promise<Respo
     }
   }
 
-  if (isQuietHours(new Date())) {
-    const { error } = await (supabaseAdmin.from('admin_notification_queue') as any).insert({ text, photo_b64: null });
+  if (quiet) {
+    const { error } = await queue({ text, photo_b64: null, chat: 'admin' });
     if (error) {
       return Response.json({ error: `queue insert: ${error.message}` }, { status: 500 });
     }

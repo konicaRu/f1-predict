@@ -1,4 +1,5 @@
 const { q, close, fetchJolpica, askGemini, escapeHtml, sendTelegram } = require('./lib');
+const { isQuietHours } = require('../telegram/quiet-hours');
 
 const PAST_SEASONS = [2023, 2024, 2025];
 
@@ -183,7 +184,9 @@ async function main() {
   await savePrediction(userId, race.id, codeToDriverId, top10Codes);
   console.log(`aiplayer: прогноз на "${race.name}" сохранён — ${top10Codes.join('-')}`);
 
-  if (reasoning) {
+  if (reasoning && isQuietHours()) {
+    console.log('aiplayer: тихие часы — объяснение прогноза в чат не шлём');
+  } else if (reasoning) {
     const text = `🤖 GridBot поставил на <b>${escapeHtml(race.name)}</b>: ${top10Codes.join('-')}\n`
       + `Почему: ${escapeHtml(reasoning)}`;
     try {

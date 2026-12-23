@@ -106,11 +106,10 @@ export function fmtMsk(iso: string): string {
   return `${pad(p.day)}.${pad(p.month)} ${pad(p.hour)}:${pad(p.minute)}`;
 }
 
-// Тихие часы для тревог — 23:00-10:00 МСК (решение пользователя 2026-10-08). Отличаются от тихих
-// часов обычных admin-уведомлений (22-10, format.ts в admin-notify) — это сознательно.
+// Тихие часы — 21:00-10:00 МСК, единые для всех уведомлений (решение пользователя 2026-12-23).
 export function isAlertQuietHours(date: Date): boolean {
   const h = mskParts(date).hour;
-  return h >= 23 || h < 10;
+  return h >= 21 || h < 10;
 }
 
 // Короткий стабильный хеш текста — ключ разового инцидента: одно и то же предупреждение из разных
@@ -182,9 +181,9 @@ export function evaluate(s: Snapshot): Failing[] {
     );
   }
 
-  // 5. Очередь admin-уведомлений застряла. Записи попадают туда только в тихие часы 22-10 и
+  // 5. Очередь admin-уведомлений застряла. Записи попадают туда только в тихие часы 21-10 и
   // должны уйти в 10:05; к полудню их там быть не должно.
-  if (s.queueOldestAt && msk.hour >= 12 && msk.hour < 22 && now - Date.parse(s.queueOldestAt) > H) {
+  if (s.queueOldestAt && msk.hour >= 12 && msk.hour < 21 && now - Date.parse(s.queueOldestAt) > H) {
     add('queue_stuck', `В очереди admin-уведомлений висят сообщения с ${fmtMsk(s.queueOldestAt)} МСК — adminflush их не разослал.`);
   }
 
@@ -217,7 +216,7 @@ export function evaluate(s: Snapshot): Failing[] {
 
     // 9. В день дедлайна не было ни одного успешного напоминания (слоты 10:05 и 19:05 МСК).
     // Зависит от пульса GitHub Actions — до первого прогона нового кода не проверяем.
-    if (s.everHadGhaRun && deadlineAhead && mskYmd(new Date(deadline)) === mskYmd(s.now) && msk.hour >= 21) {
+    if (s.everHadGhaRun && deadlineAhead && mskYmd(new Date(deadline)) === mskYmd(s.now) && msk.hour >= 20) {
       const today = mskYmd(s.now);
       const sent = s.runs.some((x) => x.job === 'notify:deadline' && x.ok && mskYmd(new Date(x.ran_at)) === today);
       if (!sent) {
