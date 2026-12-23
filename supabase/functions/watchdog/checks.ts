@@ -42,9 +42,9 @@ export type Plan = { text: string | null; notifiedIds: number[]; resolutionNotif
 const H = 60 * 60 * 1000;
 
 export const RUNS_WINDOW_HOURS = 48;
-// Слот results идёт каждые 2 ч, но GitHub сам опаздывает до ~2 ч под нагрузкой (живьём неделя
-// 2026-10-01..07: запуски в 08:31, 14:25, 17:22 вместо :05). 4 ч — уже не опоздание, а пропажа.
-export const GHA_SILENT_HOURS = 4;
+// Слот results идёт каждые 2 ч, но GitHub запускает его 3-4 раза в сутки: за месяц до 2026-12-23
+// пауз длиннее 4 ч было 72, самая долгая — 21 ч. Сутки без единого прогона — уже пропажа.
+export const GHA_SILENT_HOURS = 24;
 export const KEEPALIVE_STALE_HOURS = 26; // слоты 2 раза в сутки + запас на опоздание
 export const GRIDBOT_DEADLINE_HOURS = 6;
 export const RESULT_MISSING_HOURS = 12;

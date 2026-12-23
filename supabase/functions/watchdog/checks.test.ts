@@ -59,10 +59,15 @@ Deno.test('evaluate: здоровое состояние — проблем не
   assertEquals(evaluate(snap({ races: [race()] })), []);
 });
 
-Deno.test('evaluate: сценарий 2026-10-08 — последний прогон 05:50, сейчас 09:53 → GitHub молчит', () => {
-  const f = evaluate(snap({ runs: [run('notify:results', '2026-10-08T05:50:40Z')] }));
+Deno.test('evaluate: последний прогон больше суток назад → GitHub молчит', () => {
+  const f = evaluate(snap({ runs: [run('notify:results', '2026-10-07T09:30:00Z')] }));
   assertEquals(f.map((x) => x.key), ['gha_silent']);
-  assert(f[0].details.includes('08.10 08:50 МСК'));
+  assert(f[0].details.includes('07.10 12:30 МСК'));
+});
+
+Deno.test('evaluate: пауза 21 ч — обычное опоздание GitHub, не тревога', () => {
+  const now = new Date('2026-10-08T09:53:00Z');
+  assertEquals(keys(snap({ now, runs: [run('notify:results', '2026-10-07T12:53:00Z')] })), []);
 });
 
 Deno.test('evaluate: прогон 3 ч назад — это ещё опоздание GitHub, не тревога', () => {
