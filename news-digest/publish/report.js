@@ -44,6 +44,7 @@ function hasProblems(report) {
   return (
     Boolean(report.fatal) ||
     (report.llm?.failed || 0) > 0 ||
+    Boolean(report.xDown) ||
     report.sources.some((s) => s.status === 'error' && (s.errorStreak || 1) >= BROKEN_STREAK)
   );
 }
@@ -60,7 +61,7 @@ function formatReport(report) {
   const lines = [`🛠 Прогон news:${mode} · ${fmtMsk(startedAt)} МСК · ${secs} с`];
   if (fatal) lines.push(`💥 Прогон упал: ${fatal}`);
 
-  const polled = sources.filter((s) => s.status !== 'pending');
+  const polled = sources.filter((s) => s.status !== 'pending' && s.status !== 'postponed');
   const by = (st) => sources.filter((s) => s.status === st);
   if (polled.length) {
     lines.push(
@@ -70,6 +71,13 @@ function formatReport(report) {
       const streak = s.errorStreak >= BROKEN_STREAK ? ` · ❗ сломан ${s.errorStreak} прогонов подряд` : '';
       lines.push(`  ❌ ${s.name} — ${s.error}${streak}`);
     }
+  }
+  const xs = sources.filter((s) => s.type === 'x');
+  if (xs.length) {
+    const tried = xs.filter((s) => s.tried);
+    const read = tried.filter((s) => s.status !== 'postponed').length;
+    lines.push(`Ленты X: ${read} из ${tried.length} прочитано · всего ${xs.length}, остальные по очереди`);
+    if (report.xDown) lines.push('  ❗ X не отвечает несколько прогонов подряд');
   }
   const pending = by('pending');
   if (pending.length) {

@@ -102,3 +102,22 @@ test('errorStreak: считает подряд идущие падения, об
   assert.equal(errorStreak('y', prev), 1);
   assert.equal(errorStreak('x', []), 1);
 });
+
+test('ленты X: отложенные — не ошибка, полное молчание — проблема', () => {
+  const report = {
+    mode: 'collect',
+    startedAt: started,
+    finishedAt: finished,
+    sources: [
+      { id: 'bbc', name: 'BBC', type: 'rss', status: 'ok', fresh: 1 },
+      { id: 'x_a', name: 'A', type: 'x', status: 'ok', tried: true, fresh: 1 },
+      { id: 'x_b', name: 'B', type: 'x', status: 'postponed', tried: true, error: 'HTTP 500' },
+      { id: 'x_c', name: 'C', type: 'x', status: 'postponed' },
+    ],
+  };
+  const text = formatReport(report);
+  assert.ok(text.includes('Источники: 2 опрошено'));
+  assert.ok(text.includes('Ленты X: 1 из 2 прочитано · всего 3'));
+  assert.equal(shouldSendReport('errors', report), false);
+  assert.equal(shouldSendReport('errors', { ...report, xDown: true }), true);
+});

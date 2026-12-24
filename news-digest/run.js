@@ -15,10 +15,12 @@ const { formatReport, shouldSendReport, isQuietHours, digestDue, errorStreak } =
 const { collectRss } = require('./collectors/rss');
 const { collectTelegram } = require('./collectors/telegram');
 const { collectBluesky } = require('./collectors/bluesky');
+const { collectX, xFeedsDown } = require('./collectors/x');
 const { storeItems } = require('./pipeline/dedup');
 const { createXEnricher } = require('./pipeline/xlinks');
 
 // Сборщики по типу источника: async (source) => [{ url, title, text, image_url, published_at }].
+// Ленты X (type x) — отдельно, collectX: у них общий лимит и очередь.
 // Тип без сборщика попадает в отчёт как «ждёт сборщика».
 const COLLECTORS = { rss: collectRss, telegram: collectTelegram, bluesky: collectBluesky };
 const PARALLEL = 6; // одновременных запросов к источникам
@@ -48,6 +50,7 @@ async function fetchSource(source) {
 // и убивал бы параллельные запросы соседних источников (живьём 2026-12-09: 4 источника разом).
 async function storeSource(source, fetched, { dryRun, enrich }) {
   const base = { id: source.id, name: source.name, type: source.type };
+  if (fetched.tried) base.tried = true; // очередь лент X (pickXSources)
   if (fetched.status !== 'fetched') return { ...base, ...fetched };
   const items = fetched.items;
   if (!items.length) return { ...base, status: 'empty', found: 0, fresh: 0 };
@@ -66,7 +69,8 @@ async function collect(report, { dryRun }) {
     : (await q(`select report from news_runs where mode = 'collect' order by started_at desc limit 5`)).rows.map((r) => r.report);
   // Google News отвечает 429 на частые запросы — его источники по одному с паузой, остальные параллельно.
   const gn = config.sources.filter((s) => s.via === 'google-news');
-  const direct = config.sources.filter((s) => s.via !== 'google-news');
+  const xs = config.sources.filter((s) => s.type === 'x');
+  const direct = config.sources.filter((s) => s.via !== 'google-news' && s.type !== 'x');
   const fetched = new Map();
   const gnDone = (async () => {
     for (const s of gn) {
@@ -74,12 +78,14 @@ async function collect(report, { dryRun }) {
       await sleep(GN_PAUSE_MS);
     }
   })();
+  const xDone = collectX(xs, previous, { max: config.x_per_run });
   for (let i = 0; i < direct.length; i += PARALLEL) {
     const batch = direct.slice(i, i + PARALLEL);
     const out = await Promise.all(batch.map(fetchSource));
     batch.forEach((s, k) => fetched.set(s.id, out[k]));
   }
   await gnDone;
+  for (const [id, r] of await xDone) fetched.set(id, r);
   const x = createXEnricher();
   for (const s of config.sources) {
     const r = await storeSource(s, fetched.get(s.id), { dryRun, enrich: x.enrich });
@@ -87,6 +93,7 @@ async function collect(report, { dryRun }) {
     report.sources.push(r);
   }
   for (const s of report.sources) if (s.status === 'error') s.errorStreak = errorStreak(s.id, previous);
+  report.xDown = xFeedsDown(report.sources, previous);
   const sum = (k) => report.sources.reduce((a, s) => a + (s[k] || 0), 0);
   report.counts = { found: sum('found'), fresh: sum('fresh'), duplicates: sum('duplicates'), old: sum('old'), maxAgeDays: config.max_age_days };
   if (x.stats.found) report.counts.x = x.stats;

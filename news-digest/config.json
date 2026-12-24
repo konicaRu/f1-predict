@@ -1,11 +1,12 @@
 {
-  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|it|fr|tabloid|youtube|telegram|bluesky. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением).",
+  "_comment": "Настройки и источники news-digest. tier: official|trusted|rumour|signal (правила меток — PLAN.md). via=google-news: у издания нет своего RSS, берём поиск Google News по сайту (ссылки — через переадресацию Google). report_mode: every|errors|daily (D12); errors — только падение, сбой нейросети или источник сломан 3 прогона подряд, не чаще раза в сутки. max_age_days: записи старше — не берём (первый прогон иначе затянул бы неделю Google News). llm: цепочки моделей «провайдер:модель» — первая основная, остальные фолбэк. publisher: издатель (у кого общий — не независимые источники для метки). Провайдер github: (GitHub Models) в коде остался, но из цепочек убран 2026-12-09 — отвечает 200 «OK» вместо ответа модели. group: official|team|de|en|us|nl|it|fr|tabloid|youtube|telegram|bluesky|x. type telegram — поле channel (t.me/s/<channel>). type bluesky — поле handle; publisher журналиста = его издание (пост со ссылкой на свою статью не считается независимым подтверждением). type x — поле handle: лента через FxEmbed, не больше x_per_run лент за прогон, по очереди.",
   "report_mode": "errors",
   "urgent_per_day": 2,
   "max_age_days": 3,
   "urgent_importance": 4,
   "urgent_max_age_hours": 36,
   "digest_size": 8,
+  "x_per_run": 12,
   "triage": {
     "batch": 40,
     "max_per_run": 400,
@@ -638,6 +639,210 @@
       "lang": "en",
       "tier": "official",
       "group": "team"
+    },
+    {
+      "id": "x_hamilton",
+      "name": "Льюис Хэмилтон (X)",
+      "type": "x",
+      "handle": "LewisHamilton",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_leclerc",
+      "name": "Шарль Леклер (X)",
+      "type": "x",
+      "handle": "Charles_Leclerc",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_russell",
+      "name": "Джордж Расселл (X)",
+      "type": "x",
+      "handle": "GeorgeRussell63",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_verstappen",
+      "name": "Макс Ферстаппен (X)",
+      "type": "x",
+      "handle": "Max33Verstappen",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_alonso",
+      "name": "Фернандо Алонсо (X)",
+      "type": "x",
+      "handle": "alo_oficial",
+      "lang": "es",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_sainz",
+      "name": "Карлос Сайнс (X)",
+      "type": "x",
+      "handle": "Carlossainz55",
+      "lang": "es",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_gasly",
+      "name": "Пьер Гасли (X)",
+      "type": "x",
+      "handle": "PierreGASLY",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_piastri",
+      "name": "Оскар Пиастри (X)",
+      "type": "x",
+      "handle": "OscarPiastri",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_albon",
+      "name": "Алекс Албон (X)",
+      "type": "x",
+      "handle": "alex_albon",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_bottas",
+      "name": "Валттери Боттас (X)",
+      "type": "x",
+      "handle": "ValtteriBottas",
+      "lang": "en",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_perez",
+      "name": "Серхио Перес (X)",
+      "type": "x",
+      "handle": "SChecoPerez",
+      "lang": "es",
+      "tier": "official",
+      "group": "x"
+    },
+    {
+      "id": "x_mercedes",
+      "name": "Mercedes (X)",
+      "type": "x",
+      "handle": "MercedesAMGF1",
+      "lang": "en",
+      "tier": "official",
+      "group": "x",
+      "publisher": "team_mercedes"
+    },
+    {
+      "id": "x_noble",
+      "name": "Джон Нобл (X)",
+      "type": "x",
+      "handle": "NobleF1",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x"
+    },
+    {
+      "id": "x_fabrega",
+      "name": "Альберт Фабрега (X)",
+      "type": "x",
+      "handle": "AlbertFabrega",
+      "lang": "es",
+      "tier": "trusted",
+      "group": "x"
+    },
+    {
+      "id": "x_medland",
+      "name": "Крис Медланд (X)",
+      "type": "x",
+      "handle": "ChrisMedlandF1",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x",
+      "publisher": "racer"
+    },
+    {
+      "id": "x_cooper",
+      "name": "Адам Купер (X)",
+      "type": "x",
+      "handle": "adamcooperF1",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x",
+      "publisher": "bsky_cooper"
+    },
+    {
+      "id": "x_benson",
+      "name": "Эндрю Бенсон, BBC (X)",
+      "type": "x",
+      "handle": "andrewbensonf1",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x",
+      "publisher": "bbc"
+    },
+    {
+      "id": "x_lukesmith",
+      "name": "Люк Смит, The Athletic (X)",
+      "type": "x",
+      "handle": "LukeSmithF1",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x",
+      "publisher": "athletic"
+    },
+    {
+      "id": "x_gruener",
+      "name": "Тобиас Грюнер, ams (X)",
+      "type": "x",
+      "handle": "tgruener",
+      "lang": "de",
+      "tier": "trusted",
+      "group": "x",
+      "publisher": "amus"
+    },
+    {
+      "id": "x_scarbs",
+      "name": "Крейг Скарборо, техника (X)",
+      "type": "x",
+      "handle": "ScarbsTech",
+      "lang": "en",
+      "tier": "trusted",
+      "group": "x"
+    },
+    {
+      "id": "x_formularacers",
+      "name": "formularacers, фан (X)",
+      "type": "x",
+      "handle": "formularacers_",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "x"
+    },
+    {
+      "id": "x_thisisformula1",
+      "name": "This is Formula 1, фан (X)",
+      "type": "x",
+      "handle": "ThisIsFormu1a1",
+      "lang": "en",
+      "tier": "rumour",
+      "group": "x"
     }
   ]
 }

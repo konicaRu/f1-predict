@@ -100,7 +100,7 @@ f1_predict/
 │   │                                  шрифты URW base35 с кириллицей
 │   ├── export/                       — бэкап в Google Sheets
 │   └── dev/                            — разовые dev-бутстрап скрипты
-├── news-digest/          — под-проект «дайджест новостей Ф1» (работает: журналы, таблоиды, YouTube, Telegram). Свои
+├── news-digest/          — под-проект «дайджест новостей Ф1» (работает: журналы, таблоиды, YouTube, Telegram, Bluesky, X). Свои
 │                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
@@ -108,7 +108,7 @@ f1_predict/
     │                          упал → прямая тревога в Telegram (`if: failure()`)
     ├── telegram-notify.yml    — cron: raceweek/deadline/remind/autoresults/results/adminflush;
     │                          упал → прямая тревога в Telegram (`if: failure()`)
-    └── news-digest.yml         — под-проект news-digest: collect каждый час (сообщения 09–23 МСК)
+    └── news-digest.yml         — под-проект news-digest: collect каждый час (сообщения 10–21 МСК)
 ```
 
 ## Roadmap (фазы)

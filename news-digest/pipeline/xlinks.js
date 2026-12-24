@@ -1,10 +1,10 @@
-// Посты X по ссылкам: ленты X мы не читаем (D3), но если запись источника ссылается на пост в X
+// Посты X по ссылкам: ленты выбранных аккаунтов читает collectors/x.js, а здесь — если запись источника ссылается на пост в X
 // (заявление команды, цитата журналиста), подставляем его текст через FxEmbed — публичный сервис
 // встраивания постов (api.fxtwitter.com, без ключа). Только отдельные посты по ссылке, не ленты.
 // findXStatuses и formatStatus — чистые (тесты в xlinks.test.js), createXEnricher — сеть.
 
 const API = 'https://api.fxtwitter.com/2/status/';
-const UA = 'F1NewsDigest/1.0 (+https://github.com/konicaRu/f1-predict)';
+const UA = 'NewsDigest/1.0';
 const TIMEOUT_MS = 10000;
 const MAX_PER_ITEM = 2;
 const MAX_POST_CHARS = 600;
