@@ -53,7 +53,7 @@ Ferrari обсуждает продление контракта с Хэмилт
 | 🇮🇹 **Италия** | La Gazzetta dello Sport, Corriere dello Sport, Sky Sport Italia, AutoRacer.it · слухи: Formula1.it |
 | 📸 **Instagram** | 11 команд, все пилоты текущего состава, крупные фан-аккаунты |
 | 🦋 **Bluesky** | журналисты паддока: Эндрю Бенсон (BBC), Крис Медланд, Томас Махер, Адам Купер |
-| ✖️ **X (Twitter)** | пилоты: Хэмилтон, Леклер, Расселл, Ферстаппен, Алонсо, Сайнс, Гасли, Пиастри, Албон, Боттас, Перес · команды: Mercedes · журналисты: Нобл, Фабрега, Медланд, Купер, Бенсон, Люк Смит, Грюнер, Скарборо · фанаты: formularacers, This is Formula 1 |
+| ✖️ **X (Twitter)** | пилоты: Хэмилтон, Леклер, Расселл, Ферстаппен, Алонсо, Сайнс, Гасли, Пиастри, Албон, Боттас, Перес · команды: Mercedes · журналисты: Нобл, Фабрега, Медланд, Купер, Бенсон, Люк Смит, Грюнер, Скарборо · фанаты: formularacers, This is Formula 1 · издания: F1inGenerale (итал., слухи) |
 | 📰 **Таблоиды** | Daily Mail, The Sun, Express — всегда с меткой «слух» |
 | ▶️ **YouTube** | F1, Ferrari, Red Bull, Mercedes, Aston Martin, Racing Bulls, Haas · Норрис, Леклер, Хэмилтон, Сайнс · экс-пилот Росберг |
 | ✈️ **Telegram** | Simply Formula, F1 Insider, Formula1, SMRaces |

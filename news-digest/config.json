@@ -843,6 +843,15 @@
       "lang": "en",
       "tier": "rumour",
       "group": "x"
+    },
+    {
+      "id": "x_f1ingenerale",
+      "name": "F1inGenerale (X)",
+      "type": "x",
+      "handle": "F1ingenerale_",
+      "lang": "it",
+      "tier": "rumour",
+      "group": "x"
     }
   ]
 }

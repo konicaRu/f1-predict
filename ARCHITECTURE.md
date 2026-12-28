@@ -102,6 +102,8 @@ f1_predict/
 │   └── dev/                            — разовые dev-бутстрап скрипты
 ├── news-digest/          — под-проект «дайджест новостей Ф1» (работает: журналы, таблоиды, YouTube, Telegram, Bluesky, X). Свои
 │                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
+├── year-review-2026/     — разовые итоги года группы: `posts` → `stats` → `card` (+ `scene`) → PNG через Chrome. Запуск
+│                            вручную, без БД и сети; переписка, `data/` и `out/` не в git
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
     ├── keepalive.yml         — 2×/день, реальный RPC против Supabase (free-tier не засыпает);
@@ -308,6 +310,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+
+### 2026-12-28 (итоги года `year-review-2026/`)
+- Выгрузка чата Telegram → цифры → пять PNG (общая и четыре личные). Приватные данные закрыты в `.gitignore`.
+  Подробно — `year-review-2026/README.md`.
 
 - 2026-12-23: единые тихие часы 21:00–10:00 МСК для всех сообщений, включая общий чат. `notify.js` ночью ничего
   не шлёт (пульс `notify:quiet`), очередь админа больше не уходит ночными прогонами; миграция 0036 — очередь для

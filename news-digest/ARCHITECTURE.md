@@ -1,8 +1,8 @@
 # ARCHITECTURE — F1 News Digest
 
 > Устройство агента. ✅ — работает, без отметки — запланировано; статус по фазам — в `PLAN.md`.
-> Состояние на 2026-12-24: сборщики `rss`, `telegram`, `bluesky`, `x`, дедуп, нейросеть (отбор, истории, саммари),
-> метки, срочное, дайджест, отчёт о прогоне; 87 источников; сбор каждый час, тихие часы 21:00–10:00 МСК.
+> Состояние на 2026-12-28: сборщики `rss`, `telegram`, `bluesky`, `x`, дедуп, нейросеть (отбор, истории, саммари),
+> метки, срочное, дайджест, отчёт о прогоне; 88 источников; сбор каждый час, тихие часы 21:00–10:00 МСК.
 > Общая архитектура проекта — `../ARCHITECTURE.md`.
 
 ## Назначение
@@ -75,7 +75,7 @@ flowchart LR
 | `publish/report.js` ✅ | служебный отчёт о прогоне в личку: опрошенные источники и их результат, сколько извлечено на каждом этапе, вызовы LLM, ошибки |
 | `run.js` ✅ | точка входа: `node run.js collect\|digest\|llmcheck [--dry-run]`; реестр `COLLECTORS = { rss, telegram, bluesky }` по `type` источника (ленты X — отдельно, `collectX`) |
 
-## Источники (87, `config.json`)
+## Источники (88, `config.json`)
 
 | Группа (`group`) | Сборщик | Источники | `tier` |
 |---|---|---|---|
@@ -92,7 +92,7 @@ flowchart LR
 | | | Росберг (экс-пилот) | trusted |
 | `telegram` | telegram | Simply Formula, F1 Insider, Formula1 (фан), SMRaces | rumour |
 | `bluesky` | bluesky | журналисты: Бенсон (BBC), Медланд (RACER), Махер (PlanetF1), Купер | trusted |
-| `x` | x | 11 пилотов и Mercedes (official), 8 журналистов (trusted, `publisher` — их издание), formularacers и This is Formula 1 (rumour) | по аккаунту |
+| `x` | x | 11 пилотов и Mercedes (official), 8 журналистов (trusted, `publisher` — их издание), formularacers, This is Formula 1 и итальянское издание F1inGenerale (rumour; RSS сайта отвечает 403) | по аккаунту |
 
 `publisher` склеивает разные ленты одного издателя (Motorsport Network: Autosport, Motorsport.com, .de,
 Formel1.de), а журналист в Bluesky — к своему изданию (Бенсон → BBC): пост со ссылкой на свою же
