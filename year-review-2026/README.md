@@ -11,6 +11,8 @@
    дату писать так, чтобы свежая папка стояла последней, или передать путь: `node year-review-2026/stats.cjs <папка>`.
 2. `node year-review-2026/stats.cjs` — цифры в `data/stats.json`.
 3. `node year-review-2026/card.cjs` — картинки в `out/`. Запускать на Windows с Chrome: шрифты Bahnschrift и Segoe UI системные.
+4. `node year-review-2026/send.cjs` — проверка группы и файлов; с `--send` бот шлёт картинки отдельными сообщениями.
+   Отправленное записано в `data/sent.json`: чтобы послать заново, файл надо удалить.
 
 Тесты: `node --test year-review-2026/stats.test.cjs`.
 
@@ -22,6 +24,7 @@
 | `stats.cjs` | рейтинги, месяцы, дни, часы, ответы, упоминания пилотов и команд |
 | `scene.cjs` | зимний фон в SVG |
 | `card.cjs` | вёрстка общей и личной картинки, снимок через Chrome |
+| `send.cjs` | отправка в группу лиги, не работает в тихие часы |
 | `data/people.json` | кто соревнуется: `{ "user<ID>": "Имя" }` |
 | `data/labels.json` | ручные оценки по номерам постов: `joy`, `sad`, `pasted` (вставленные статьи), `notDriver`, `notTeam` |
 | `data/texts.json` | цитаты, звания и подписи к плиткам |
