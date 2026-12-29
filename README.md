@@ -551,7 +551,7 @@ f1-predict/
 │   ├── telegram/            напоминания и итоги в чат
 │   └── export/               бэкап в Google Sheets
 ├── news-digest/          бот-дайджест новостей Ф1 (пресса, YouTube, Telegram, Bluesky, X)
-├── year-review-2026/     итоги года группы: картинки по выгрузке чата (сами данные не в git)
+├── year-review-2026/     итоги года: картинки по чату и лиге, короткие ролики (сами данные не в git)
 ├── .github/workflows/    deploy · keepalive · telegram-notify · news-digest
 └── docs/
     ├── plan.md            единый источник правды: решения, БД, дизайн, roadmap
@@ -566,5 +566,5 @@ f1-predict/
 - [`CLAUDE.md`](CLAUDE.md) — инструкции для агента, работающего в этом репозитории
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — карта проекта и changelog по фазам
 - [`news-digest/`](news-digest/README.md) — под-проект: дайджест новостей Ф1 из прессы и соцсетей с меткой достоверности (план, архитектура, журнал — внутри папки)
-- [`year-review-2026/`](year-review-2026/README.md) — итоги года группы: как собрать картинки по выгрузке чата
+- [`year-review-2026/`](year-review-2026/README.md) — итоги года: как собрать картинки по чату и лиге и ролики участников
 - [`architecture-map.html`](architecture-map.html) / [`architecture-map.json`](architecture-map.json) — визуальный + машиночитаемый снимок архитектуры (для агента перед новой фичей)

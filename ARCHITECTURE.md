@@ -102,8 +102,9 @@ f1_predict/
 │   └── dev/                            — разовые dev-бутстрап скрипты
 ├── news-digest/          — под-проект «дайджест новостей Ф1» (работает: журналы, таблоиды, YouTube, Telegram, Bluesky, X). Свои
 │                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
-├── year-review-2026/     — разовые итоги года группы: `posts` → `stats` → `card` (+ `scene`) → PNG через Chrome → `send` в группу. Запуск
-│                            вручную, без БД; переписка, `data/` и `out/` не в git
+├── year-review-2026/     — разовые итоги года группы: `posts` → `stats` → `card` (+ `scene`) → PNG через Chrome → `send` в группу;
+│                            лига: `league` (БД, только чтение) → `league-card`; ролики: `yuzu` (локальная видеостудия) →
+│                            `video` (титры). Запуск вручную; переписка, фото, `data/` и `out/` не в git
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
     ├── keepalive.yml         — 2×/день, реальный RPC против Supabase (free-tier не засыпает);
@@ -310,6 +311,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+
+### 2026-12-29 (итоги лиги и ролики, `year-review-2026/`)
+- `league.cjs` читает прогнозы и результаты из Supabase, `league-card.cjs` рисует семь карточек. `yuzu.cjs` ставит задания
+  локальной видеостудии YUZU (`127.0.0.1:8700`, отдельный проект), `video.cjs` накладывает титры через Chrome и ffmpeg.
 
 ### 2026-12-28 (итоги года `year-review-2026/`)
 - Выгрузка чата Telegram → цифры → пять PNG (общая и четыре личные). Приватные данные закрыты в `.gitignore`.

@@ -1,5 +1,5 @@
 // Отправка картинок в группу лиги: каждая отдельным сообщением, сначала общая.
-// Без --send только проверяет группу и файлы. Отправленное помнит data/sent.json: повтор не задваивает.
+// Лига прогнозов: добавить слово league. Без --send только проверяет группу и файлы. Отправленное помнит data/sent.json: повтор не задваивает.
 const fs = require('fs');
 const path = require('path');
 const { readEnv } = require('../scripts/telegram/lib');
@@ -21,7 +21,10 @@ const form = (fields) => { const f = new FormData(); for (const [k, v] of Object
 
 async function main() {
   const texts = json(at('data', 'texts.json'));
-  const slugs = ['group', ...json(at('data', 'stats.json')).people.map((p) => texts.people[p.name].slug)];
+  const league = process.argv.includes('league');
+  const cards = league ? json(at('data', 'league-texts.json')).people : texts.people;
+  const names = league ? json(at('data', 'league.json')).users : json(at('data', 'stats.json')).people;
+  const slugs = [league ? 'l-group' : 'group', ...names.map((p) => cards[p.name].slug)];
   const files = slugs.map((s) => [s, fs.readFileSync(at('out', `${s}.png`))]);
   const chatId = readEnv('TELEGRAM_CHAT_ID');
   const chat = await api('getChat', form({ chat_id: chatId }));

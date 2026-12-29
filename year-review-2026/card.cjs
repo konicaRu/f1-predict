@@ -83,15 +83,19 @@ function personHtml(s, t, p) {
   return page(s, esc(p.name[0]), p.name, tiles, 2026 + place, PERSON_H);
 }
 
+const chrome = () => [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find((p) => p && fs.existsSync(p));
+const fileUrl = (file) => `file:///${file.replace(/\\/g, '/').replace(/^\//, '')}`;
+
+// Без H высота берётся по содержимому: страница сама пишет её в <title>.
 function shoot(html, name, H) {
   const out = path.join(__dirname, 'out'); fs.mkdirSync(out, { recursive: true });
   const file = path.join(out, `${name}.html`); fs.writeFileSync(file, html);
-  const chrome = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find((p) => p && fs.existsSync(p));
-  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, `--screenshot=${path.join(out, `${name}.png`)}`, `file:///${file.replace(/\\/g, '/').replace(/^\//, '')}`], { stdio: 'ignore', timeout: 60000 });
+  H ||= Number(/<title>(\d+)/.exec(execFileSync(chrome(), ['--headless=new', '--disable-gpu', `--window-size=${W},900`, '--dump-dom', fileUrl(file)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 60000 }))[1]);
+  execFileSync(chrome(), ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, `--screenshot=${path.join(out, `${name}.png`)}`, fileUrl(file)], { stdio: 'ignore', timeout: 60000 });
   console.log(`out/${name}.png`);
 }
 
-module.exports = { groupHtml, personHtml, num, plural };
+module.exports = { shoot, esc, num, plural };
 
 if (require.main === module) {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', f), 'utf8'));
