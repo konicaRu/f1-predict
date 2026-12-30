@@ -104,7 +104,7 @@ f1_predict/
 │                            README/PLAN/ARCHITECTURE/MEMORY; с лигой делит Supabase, бота и Gemini-ключ
 ├── year-review-2026/     — разовые итоги года группы: `posts` → `stats` → `card` (+ `scene`) → PNG через Chrome → `send` в группу;
 │                            лига: `league` (БД, только чтение) → `league-card`; ролики: `yuzu` (локальная видеостудия) →
-│                            `video` (титры). Запуск вручную; переписка, фото, `data/` и `out/` не в git
+│                            `join` (склейка) → `video` (титры). Запуск вручную; переписка, фото, `data/` и `out/` не в git
 └── .github/workflows/
     ├── deploy.yml           — сборка + публикация на GitHub Pages
     ├── keepalive.yml         — 2×/день, реальный RPC против Supabase (free-tier не засыпает);
@@ -311,6 +311,10 @@ Mini App влита в `main` 2026-09-03 (Task 1-9 готовы, **Task 10 — �
 промпта и настройки — `README.md` § GridBot, дизайн/план — `docs/superpowers/specs/2026-07-24-ai-player-design.md`.
 
 ## Changelog
+
+### 2026-12-30 (ролики лиги, `year-review-2026/`)
+- Цепочка ролика: `yuzu.cjs` (`edit` → `turn` → `live`) → `join.ps1` / `join-group.ps1` (ffmpeg) → `video.cjs` (титры) → `send.cjs league`.
+- `send.cjs league` шлёт `sendVideo` и `sendPhoto` парами; ключи в `data/sent.json` с расширением файла.
 
 ### 2026-12-29 (итоги лиги и ролики, `year-review-2026/`)
 - `league.cjs` читает прогнозы и результаты из Supabase, `league-card.cjs` рисует семь карточек. `yuzu.cjs` ставит задания

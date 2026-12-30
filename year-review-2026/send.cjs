@@ -1,5 +1,7 @@
 // Отправка картинок в группу лиги: каждая отдельным сообщением, сначала общая.
-// Лига прогнозов: добавить слово league. Без --send только проверяет группу и файлы. Отправленное помнит data/sent.json: повтор не задваивает.
+// Лига прогнозов: добавить слово league. Порядок: общий ролик, общая карточка, затем с последнего места к первому
+// ролик человека и его карточка; у кого ролика нет, уходит только карточка.
+// Без --send только проверяет группу и файлы. Отправленное помнит data/sent.json: повтор не задваивает.
 const fs = require('fs');
 const path = require('path');
 const { readEnv } = require('../scripts/telegram/lib');
@@ -11,7 +13,7 @@ const SENT = at('data', 'sent.json');
 
 async function api(method, body) {
   const res = await fetch(`https://api.telegram.org/bot${readEnv('TELEGRAM_BOT_TOKEN')}/${method}`, {
-    method: 'POST', body, signal: AbortSignal.timeout(60000),
+    method: 'POST', body, signal: AbortSignal.timeout(180000),
   });
   const data = await res.json();
   if (!data.ok) throw new Error(`${method}: ${data.error_code} ${data.description}`);
@@ -24,21 +26,28 @@ async function main() {
   const league = process.argv.includes('league');
   const cards = league ? json(at('data', 'league-texts.json')).people : texts.people;
   const names = league ? json(at('data', 'league.json')).users : json(at('data', 'stats.json')).people;
-  const slugs = [league ? 'l-group' : 'group', ...names.map((p) => cards[p.name].slug)];
-  const files = slugs.map((s) => [s, fs.readFileSync(at('out', `${s}.png`))]);
+  const slugs = names.map((p) => cards[p.name].slug);
+  const files = league
+    ? ['l-group', ...slugs.reverse()].flatMap((s) => [`${s}.mp4`, `${s}.png`]).filter((f) => f.endsWith('.png') || fs.existsSync(at('out', f)))
+    : ['group', ...slugs].map((s) => `${s}.png`);
   const chatId = readEnv('TELEGRAM_CHAT_ID');
   const chat = await api('getChat', form({ chat_id: chatId }));
   console.log(`Группа: ${chat.title} (${chat.type})`);
   if (chat.title !== texts.group) throw new Error(`ждали группу «${texts.group}»`);
   const sent = fs.existsSync(SENT) ? json(SENT) : {};
-  for (const [slug, png] of files) {
-    if (sent[slug]) { console.log(`${slug}: уже отправлено, сообщение ${sent[slug]}`); continue; }
-    if (!process.argv.includes('--send')) { console.log(`${slug}: готово, ${Math.round(png.length / 1024)} КБ`); continue; }
+  for (const file of files) {
+    const key = league ? file : file.replace('.png', ''); // итоги чата записаны без расширения
+    const bytes = fs.readFileSync(at('out', file));
+    if (sent[key]) { console.log(`${file}: уже отправлено, сообщение ${sent[key]}`); continue; }
+    if (!process.argv.includes('--send')) { console.log(`${file}: готово, ${Math.round(bytes.length / 1024)} КБ`); continue; }
     if (isQuietHours()) throw new Error('тихие часы 21:00–10:00 МСК');
-    const m = await api('sendPhoto', form({ chat_id: chatId, photo: new File([png], `${slug}.png`, { type: 'image/png' }) }));
-    sent[slug] = m.message_id;
+    const [width, height] = file === 'l-group.mp4' ? [1920, 1080] : [768, 1344];
+    const m = file.endsWith('.mp4')
+      ? await api('sendVideo', form({ chat_id: chatId, video: new File([bytes], file, { type: 'video/mp4' }), width, height, supports_streaming: true }))
+      : await api('sendPhoto', form({ chat_id: chatId, photo: new File([bytes], file, { type: 'image/png' }) }));
+    sent[key] = m.message_id;
     fs.writeFileSync(SENT, JSON.stringify(sent));
-    console.log(`${slug}: отправлено, сообщение ${m.message_id}`);
+    console.log(`${file}: отправлено, сообщение ${m.message_id}`);
     await new Promise((r) => setTimeout(r, 3000));
   }
 }

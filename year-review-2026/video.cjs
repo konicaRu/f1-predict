@@ -1,4 +1,4 @@
-// Титры поверх ролика с разворотом: node year-review-2026/video.cjs <слаг> <клип.mp4> [начало, с] [скорость] → out/<слаг>.mp4
+// Титры поверх ролика с разворотом: node year-review-2026/video.cjs <слаг> <клип.mp4> [начало, с] [скорость] [титры, с] [длина, с] → out/<слаг>.mp4
 // Клип делает локальная студия YUZU (MiniMax-H3, FL2VA: фото — последний кадр). Нужны ffmpeg и playwright из scripts/telegram.
 const fs = require('fs');
 const os = require('os');
@@ -6,8 +6,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { esc, plural } = require('./card.cjs');
 
-const W = 768; const H = 1344; const FPS = 24; const LEN = 4; // секунд
-const TITLE = 1.7; // когда вылетает плашка: разворот почти закончен
+const [W, H] = process.argv[2] === 'l-group' ? [1920, 1080] : [768, 1344]; const FPS = 24;
 const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, 'data', f), 'utf8'));
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (v) => 1 - (1 - clamp(v)) ** 3;
@@ -22,15 +21,26 @@ const html = (u, w, place, color) => `<!doctype html><meta charset="utf-8"><styl
 <div id="who"><i>${place}</i><div><small>МЕСТО В ЛИГЕ ПРОРОКОВ</small><h1>${esc(u.name)}</h1></div></div>
 <div id="bar"><span>${esc(w.title)}</span></div><div id="pts"><b></b><span>${plural(u.points, 'очко', 'очка', 'очков')}</span></div>`;
 
-function frame(t, points) {
+// Общий ролик 16:9: те же id, что у личного, поэтому движение титров одно и то же.
+const groupHtml = (d) => `<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box;margin:0}body{width:${W}px;height:${H}px;overflow:hidden;position:relative;background:transparent;color:#fff;font-family:Bahnschrift,sans-serif}
+#shade{position:absolute;left:0;right:0;bottom:0;height:430px;background:linear-gradient(180deg,#0000,#08080ef2 58%)}
+#top{position:absolute;left:0;top:48px;display:flex;height:62px;line-height:62px}#top b{background:#e10600;padding:0 50px 0 60px;font-size:32px;font-style:italic;clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%)}#top span{padding-left:18px;font-size:25px;letter-spacing:2px}
+#who{position:absolute;left:0;right:0;bottom:104px;text-align:center;font:italic 700 124px/1 Bahnschrift;text-transform:uppercase}
+#bar{position:absolute;left:50%;margin-left:-520px;width:1040px;bottom:36px;height:54px;line-height:54px;background:#e10600;text-align:center;font:italic 700 28px/54px Bahnschrift;letter-spacing:2px}#pts{display:none}</style>
+<div id="shade"></div><div id="top"><b>F1 PREDICT</b><span>ИТОГИ 2026 ГОДА</span></div>
+<div id="who">Мы — Лига Пророков</div><div id="bar">СЕЗОН 2026 · ${d.races} ${plural(d.races, 'ГОНКА', 'ГОНКИ', 'ГОНОК')}</div><div id="pts"><b></b></div>`;
+
+function frame(t, points, TITLE) {
   const who = ease((t - TITLE) / 0.4); const bar = ease((t - TITLE - 0.2) / 0.4); const pts = ease((t - TITLE - 0.4) / 0.35);
   return { shade: ease((t - TITLE + 0.3) / 0.5), top: ease(t / 0.4), who, bar, pts, count: Math.round(points * ease((t - TITLE - 0.45) / 0.8)) };
 }
 
 async function main() {
-  const [slug, clip, from = '1.1', speed = '1.3'] = process.argv.slice(2);
+  const [slug, clip, from = '1.1', speed = '1.3', title = '1.7', length = '4'] = process.argv.slice(2);
+  const TITLE = Number(title); const LEN = Number(length); // плашка вылетает, когда разворот почти закончен
   const d = read('league.json'); const t = read('league-texts.json').people;
-  const u = d.users.find((x) => t[x.name].slug === slug);
+  const group = slug === 'l-group';
+  const u = group ? { points: 0 } : d.users.find((x) => t[x.name].slug === slug);
   if (!u || !clip) throw new Error('нужны слаг из data/league-texts.json и клип');
   const { chromium } = require('../scripts/telegram/node_modules/playwright');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prophet-'));
@@ -38,7 +48,7 @@ async function main() {
   const browser = await chromium.launch(fs.existsSync(chrome) ? { executablePath: chrome } : {});
   try {
     const page = await browser.newPage({ viewport: { width: W, height: H } });
-    await page.setContent(html(u, t[u.name], d.users.indexOf(u) + 1, d.colors[u.firstTeams[0][0]] || '#8a8a99'));
+    await page.setContent(group ? groupHtml(d) : html(u, t[u.name], d.users.indexOf(u) + 1, t[u.name].clipColor || d.colors[u.firstTeams[0][0]] || '#8a8a99'));
     for (let i = 0; i < LEN * FPS; i++) {
       await page.evaluate((f) => {
         const s = (id) => document.getElementById(id).style;
@@ -46,7 +56,7 @@ async function main() {
         s('who').transform = `translateX(${-120 * (1 - f.who)}px)`; s('who').opacity = f.who;
         s('bar').clipPath = `inset(0 ${100 * (1 - f.bar)}% 0 0)`; s('pts').transform = `translateX(${120 * (1 - f.pts)}px)`; s('pts').opacity = f.pts;
         document.querySelector('#pts b').textContent = f.count;
-      }, frame(i / FPS, u.points));
+      }, frame(i / FPS, u.points, TITLE));
       await page.screenshot({ path: path.join(dir, `${String(i).padStart(3, '0')}.png`), omitBackground: true });
     }
   } finally { await browser.close(); }
